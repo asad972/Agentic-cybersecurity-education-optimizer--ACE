@@ -98,7 +98,13 @@ architecture (Section 3), and our tests and experiments (Section 4).
 <!-- M5 START: 3–4 sentences on similar platforms (CyberSeek, ENISA ECSF),
      shortened from docs/M5-related-work.md. -->
 
-*To be written by M5.*
+CyberSeek provides US cybersecurity labour-market estimates, offering a
+reference for our dashboard rather than European country values (Hogan et
+al., 2024). In Europe, the European Cybersecurity Skills Framework
+(ECSF) describes 12 professional role profiles and provides a shared
+vocabulary for connecting education to work (ENISA, 2022). We still need to
+review programme-to-role mappings against programme evidence; a framework
+profile alone does not establish what a course teaches.
 
 <!-- M5 END -->
 
@@ -119,7 +125,14 @@ For offline contract and replay checks without external downloads, `shared/testd
 <!-- M5 START: 3–4 sentences on CYBERHEAD and the ISC2 workforce studies and
      their limits, shortened from docs/M5-related-work.md. -->
 
-*To be written by M5.*
+ENISA's CYBERHEAD is a crowd-sourced catalogue of cybersecurity higher
+education programmes, so its coverage depends on submitted records rather
+than representing a complete census (ENISA, 2023). We use it to identify
+learning opportunities, while reviewing programme descriptions and role
+mappings. ISC2 workforce studies provide complementary estimates: we use
+country figures from 2023 and global and regional figures from 2024 (ISC2,
+2023, 2024). We retain each figure's year and geography and do not infer
+country values from regional totals or treat workforce gaps as job openings.
 
 <!-- M5 END -->
 
@@ -212,7 +225,13 @@ for fixed memory.
 <!-- M5 START: 2–3 sentences on S9 (Lossy Counting) and S10 (HyperLogLog),
      in the same style as the S3 and S4 paragraphs above. -->
 
-*To be written by M5.*
+**S9 Emerging skills** uses Lossy Counting (Manku & Motwani, 2002) to
+summarize unmapped skill mentions per Country and day, combining estimates
+and error bounds over 30 days; the results are candidates for human review,
+not automatic taxonomy additions. **S10 Hiring companies** merges daily
+HyperLogLog sketches (Flajolet et al., 2007) per Country to estimate distinct
+hiring organizations over 30 days without retaining company-level membership.
+Both outputs are approximate, not exact counts.
 
 <!-- M5 END -->
 
@@ -363,7 +382,8 @@ How the other stages are tested (one line each):
 
 <!-- M5 START: one line on how S9 and S10 are tested. -->
 
-- *S9, S10: to be written by M5.*
+- S9 and S10 are tested against known counts, approximation bounds and
+  30-day window expiry, including country separation and replay.
 
 <!-- M5 END -->
 
@@ -467,4 +487,29 @@ How the other stages are tested (one line each):
 ### M5
 
 <!-- M5 START -->
+
+- European Union Agency for Cybersecurity (ENISA). (2022). *European
+  cybersecurity skills framework role profiles*.
+  <https://www.enisa.europa.eu/publications/european-cybersecurity-skills-framework-role-profiles>
+- European Union Agency for Cybersecurity (ENISA). (2023). *CyberHEAD key
+  insights 2023*. <https://www.enisa.europa.eu/sites/default/files/all_files/5_CyberHEAD.pdf>
+- (OLD) Flajolet, P., Fusy, É., Gandouet, O., & Meunier, F. (2007).
+  HyperLogLog: The analysis of a near-optimal cardinality estimation
+  algorithm. *Discrete Mathematics & Theoretical Computer Science
+  Proceedings*, 137–156.
+  <https://algo.inria.fr/flajolet/Publications/FlFuGaMe07.pdf>
+- Hogan, M., Lilienthal, K., Bean de Hernandez, A., McHugh, P., Arbeit, C. A.,
+  & Sullivan, P. (2024). *Cybersecurity workforce data initiative:
+  Cybersecurity workforce supply and demand report*. National Science
+  Foundation.
+  <https://ncses.nsf.gov/760/assets/0/files/ncses-cwdi-supply-demand-report.pdf>
+- ISC2. (2023). *ISC2 cybersecurity workforce study, 2023*.
+  <https://ismg-cdn.nyc3.cdn.digitaloceanspaces.com/asset_files/external/isc2cybersecurityworkforcestudy2023.pdf>
+- ISC2. (2024). *Global cybersecurity workforce prepares for an AI-driven
+  world: 2024 ISC2 cybersecurity workforce study*.
+  <https://www.isc2.org/Insights/2024/10/ISC2-2024-Cybersecurity-Workforce-Study>
+- (OLD) Manku, G. S., & Motwani, R. (2002). Approximate frequency counts
+  over data streams. *Proceedings of the 28th International Conference on
+  Very Large Data Bases*, 346–357. <https://www.vldb.org/conf/2002/S10P03.pdf>
+
 <!-- M5 END -->
