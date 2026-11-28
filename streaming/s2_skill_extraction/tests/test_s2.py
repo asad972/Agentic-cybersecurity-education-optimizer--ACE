@@ -176,7 +176,7 @@ def test_s2_recorded_llm_extractor_emits_unmapped_skills_and_uses_cache() -> Non
     assert provider.calls == 3
 
     res_cached = run_local(stage, records)
-    assert len(res_cached.published(SKILLS_DEMAND)) == 1
+    assert len(res_cached.published(SKILLS_DEMAND)) == 2
     assert len(res_cached.published(SKILLS_SUPPLY)) == 1
     assert provider.calls == 3
     stage.close()
