@@ -25,7 +25,7 @@ All "in the selected time range" panels follow the time picker at the top right 
 | Records ingested per source | Records per minute on `raw.jobs`, `raw.profiles`, `raw.programmes`, `raw.workforce` and `threats.events`, per source (e.g. `raw.jobs · adzuna`). Replays show as bursts. | exporter |
 | Records ingested in the selected time range | The same as totals. | exporter |
 | Duplicates removed by S1 | Job ads on `raw.jobs` that S1 did not pass on to `jobs.clean`, as a number and as a share. Job ads S1 has not reached yet count too, so the number briefly runs ahead during a replay. | exporter + rules |
-| Extraction success rate | `skills.demand` ÷ `jobs.clean` (job ads) and `skills.supply` ÷ `raw.profiles` (profiles): the share S2 turned into at least one Skill. | exporter + rules |
+| Extraction success rate | `skills.demand` ÷ `jobs.clean` (job ads) and `skills.supply` ÷ `raw.profiles` (profiles): the share of valid inputs S2 emitted (including records with `skills: []`). | exporter + rules |
 | Unmapped Skills share | Share of all mentions S2 found that match no Skill Taxonomy entry. A rising share means the taxonomy is missing something; S9 lists the most frequent ones. | exporter + rules |
 | Mentions in the selected time range | Skill, Certification and Unmapped mentions per topic. | exporter |
 | Late records dropped by Flink stages | Records that came after their window's grace period, per Flink job. The stage base drops and counts them (`late_records_total`). | Flink reporter + rules |
