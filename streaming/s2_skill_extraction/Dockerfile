@@ -1,3 +1,6 @@
+# S2 Skill Extraction. Build from the repository root, naming the runtime stage
+# (without --target, Docker builds the last stage, which is the tests):
+#   docker build --target runtime -f streaming/s2_skill_extraction/Dockerfile -t ace-s2 .
 FROM python:3.11-slim-bookworm AS runtime
 WORKDIR /app
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
@@ -14,8 +17,10 @@ RUN useradd --create-home --uid 10001 ace && mkdir /output && chown ace:ace /out
 USER ace
 WORKDIR /app/streaming
 ENTRYPOINT ["python", "-m", "s2_skill_extraction"]
-CMD ["--help"]
+CMD ["--input", "s2_skill_extraction/fixtures/jobs_clean.jsonl", "--output-dir", "/output", "--no-llm"]
 
+# S2's tests, including the Flink one:
+#   docker build --target test -f streaming/s2_skill_extraction/Dockerfile -t ace-s2-test .
 FROM runtime AS test
 USER root
 WORKDIR /app

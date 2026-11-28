@@ -1,3 +1,6 @@
+# S1 Near-Duplicate Job Filter. Build from the repository root, naming the runtime stage
+# (without --target, Docker builds the last stage, which is the tests):
+#   docker build --target runtime -f streaming/s1_dedup/Dockerfile -t ace-s1 .
 FROM python:3.11-slim-bookworm AS runtime
 WORKDIR /app
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
@@ -13,8 +16,10 @@ RUN useradd --create-home --uid 10001 ace && mkdir /output && chown ace:ace /out
 USER ace
 WORKDIR /app/streaming
 ENTRYPOINT ["python", "-m", "s1_dedup"]
-CMD ["--help"]
+CMD ["--input", "s1_dedup/fixtures/raw_jobs.jsonl", "--output-dir", "/output"]
 
+# S1's tests, including the Flink one:
+#   docker build --target test -f streaming/s1_dedup/Dockerfile -t ace-s1-test .
 FROM runtime AS test
 USER root
 WORKDIR /app

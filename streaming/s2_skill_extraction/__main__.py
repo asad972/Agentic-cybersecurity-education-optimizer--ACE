@@ -13,6 +13,7 @@ from ace.stage import run_flink_local, run_local
 
 from s2_skill_extraction.stage import (
     JOBS_CLEAN,
+    RAW_PROFILES,
     SKILLS_DEMAND,
     SKILLS_SUPPLY,
     S2SkillExtractionStage,
@@ -40,17 +41,22 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="S2 skill extraction on jobs.clean / raw.profiles JSONL")
     parser.add_argument("--input", type=Path, required=True, help="JSONL file of input records")
     parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--topic", default=JOBS_CLEAN, help="Input topic name (default: jobs.clean)")
+    parser.add_argument(
+        "--topic",
+        choices=(JOBS_CLEAN, RAW_PROFILES),
+        default=JOBS_CLEAN,
+        help="Input topic name (default: jobs.clean)",
+    )
     parser.add_argument("--engine", choices=("local", "flink"), default="local")
     parser.add_argument("--no-llm", action="store_true", help="Disable LLM extractor and use taxonomy only")
     args = parser.parse_args(argv)
 
-    records = list(read_records(args.input))
+    pairs = [(args.topic, rec) for rec in read_records(args.input)]
     stage = S2SkillExtractionStage(use_llm=False if args.no_llm else None)
     if args.engine == "local":
-        outputs = run_local(stage, records, topic=args.topic).outputs
+        outputs = run_local(stage, pairs).outputs
     else:
-        outputs = run_flink_local(stage, records, topic=args.topic)
+        outputs = run_flink_local(stage, pairs)
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     for topic, filename in OUTPUT_FILES:
