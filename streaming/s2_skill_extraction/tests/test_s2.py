@@ -158,7 +158,8 @@ def test_s2_recorded_llm_extractor_emits_unmapped_skills_and_uses_cache() -> Non
     assert len(res.invalid) == 0
     demand = res.published(SKILLS_DEMAND)
     supply = res.published(SKILLS_SUPPLY)
-    assert len(demand) == 1
+    assert len(demand) == 2
+    assert demand[1]["skills"] == []
     assert len(supply) == 1
 
     assert "Intrusion Detection" in demand[0]["skills"]
