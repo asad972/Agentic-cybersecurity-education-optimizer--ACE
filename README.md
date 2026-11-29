@@ -123,6 +123,74 @@ To go back, stop the part you started alone, then run the start command again.
 - **`port is already allocated`:** another program, or the API or dashboard started on its own, is using that port. Stop it, or stop that part of the full stack before starting it alone (see [Run one part alone](#run-one-part-alone)).
 - **The dashboard opens but stays empty:** check http://localhost:8000/ready. If it does not say `connected`, Cassandra is still starting; wait a minute and reload.
 
+## Data
+
+The large datasets are not stored in this repository. Download them from where they are published into a `data/` folder in the repository root; Git ignores that folder.
+
+| Dataset | Used for | Published at | Licence | Size |
+| --- | --- | --- | --- | --- |
+| German job postings, 2015–2026 | Demand: job ads for S1–S4, S6, S9 and S10 | [mischeiwiller/german-job-postings](https://huggingface.co/datasets/mischeiwiller/german-job-postings) on Hugging Face | Hugging Face open research terms | 70,584 job ads, one 4.5 MB Parquet file |
+| Stack Overflow Developer Survey 2025 | Supply: profiles for S2 and S5 | [survey.stackoverflow.co](https://survey.stackoverflow.co/), CSV in [StackExchange/Survey](https://github.com/StackExchange/Survey) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | 49,191 responses, one 141 MB CSV file |
+
+Smaller inputs are already in this repository:
+
+- `shared/testdata/`: 200 synthetic job ads and 200 synthetic profiles, used by the tests and for a quick run without downloads
+- `agents/m5/sources/isc2_workforce_studies.json` and `agents/m5/platform_evidence.json`: reviewed figures from the ISC2 workforce studies and the platform comparison
+- `agents/m5/testdata/`: synthetic CYBERHEAD programmes; the education agent fetches the real ones from ENISA with `--enisa` (see [agents/m5/README.md](agents/m5/README.md))
+- Threat events come live from OTX and AbuseIPDB and need API keys in `.env`; without keys, `--fixture` creates synthetic events (see [agents/threat/README.md](agents/threat/README.md))
+
+### Download
+
+PowerShell:
+
+```powershell
+New-Item -ItemType Directory -Force -Path data/german-job-postings, data/stackoverflow | Out-Null
+$ProgressPreference = 'SilentlyContinue'   # Windows PowerShell 5.1 downloads much faster without the progress bar
+Invoke-WebRequest -Uri 'https://huggingface.co/api/datasets/mischeiwiller/german-job-postings/parquet/default/train/0.parquet' -OutFile 'data/german-job-postings/0.parquet'
+Invoke-WebRequest -Uri 'https://github.com/StackExchange/Survey/raw/refs/heads/main/packages/archive/2025/results.csv' -OutFile 'data/stackoverflow/results_2025.csv'
+```
+
+bash or zsh:
+
+```bash
+mkdir -p data/german-job-postings data/stackoverflow
+curl -L -o data/german-job-postings/0.parquet https://huggingface.co/api/datasets/mischeiwiller/german-job-postings/parquet/default/train/0.parquet
+curl -L -o data/stackoverflow/results_2025.csv https://github.com/StackExchange/Survey/raw/refs/heads/main/packages/archive/2025/results.csv
+```
+
+### Check the files
+
+The agents run with Python 3.11 outside Docker. Install what they need once, then do a dry run, which reads and checks every record without sending anything to Kafka (PowerShell; in bash use `export PYTHONPATH=shared/python:agents`):
+
+```powershell
+pip install -e shared/python kafka-python==2.2.15 cassandra-driver==3.30.1 pyarrow==19.0.1
+$env:PYTHONPATH = 'shared/python;agents'
+python -m job_ads --input data/german-job-postings/0.parquet --dataset german_job_postings --seconds-per-day 0 --dry-run
+python -m profiles --input data/stackoverflow/results_2025.csv --dataset stackoverflow_2025 --default-profile-date 2025-06-01 --seconds-per-day 0 --dry-run
+```
+
+The last lines should read:
+
+```text
+Dry-run complete: 70464 valid raw.jobs, 4 invalid, 116 skipped
+Dry-run complete: 504 valid raw.profiles, 0 invalid, 48687 skipped
+```
+
+The 116 skipped job ads have no usable region. The 48,687 skipped survey answers come from outside Europe or from respondents without a security role or skill.
+
+### Replay into the running stack
+
+Start the stack first (see [Start](#start)). The replay sends the records to Kafka in date order; `REPLAY_SECONDS_PER_DAY` sets the pace. At `0.05`, the eleven years of job ads take about 3 minutes; at the default `5.0`, about 5.5 hours.
+
+```powershell
+$env:PYTHONPATH = 'shared/python;agents'
+$env:REPLAY_SECONDS_PER_DAY = '0.05'
+python -m job_ads --input data/german-job-postings/0.parquet --dataset german_job_postings --bootstrap-servers localhost:9092 --cassandra-hosts localhost
+python -m profiles --input data/stackoverflow/results_2025.csv --dataset stackoverflow_2025 --default-profile-date 2025-06-01 --bootstrap-servers localhost:9092 --cassandra-hosts localhost
+```
+
+Each agent saves its position in Cassandra, so a replay that stops continues where it left off. More options are in [agents/job_ads/README.md](agents/job_ads/README.md) and [agents/profiles/README.md](agents/profiles/README.md).
+
 ## Key dates
 
 | Date (2026) | Milestone |
