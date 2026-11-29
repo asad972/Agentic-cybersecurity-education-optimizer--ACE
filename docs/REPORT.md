@@ -369,10 +369,23 @@ How the other stages are tested (one line each):
 
 ## References
 
-<!-- M2 fills this in on Nov 25: one APA list of 10–15 entries, sorted by
-     author, chosen from the candidates below. -->
+<!-- M2: one APA list, sorted by author, merged from the candidates below. -->
 
-*Merged list to follow.*
+- Akidau, T., Begoli, E., Chernyak, S., Hueske, F., Knight, K., Knowles, K., Mills, D., & Sotolongo, D. (2021). Watermarks in stream processing systems: Semantics and comparative analysis of Apache Flink and Google Cloud Dataflow. *Proceedings of the VLDB Endowment, 14*(12), 3135–3147. <https://doi.org/10.14778/3476311.3476389>
+- Carbone, P., Ewen, S., Fóra, G., Haridi, S., Richter, S., & Tzoumas, K. (2017). State management in Apache Flink: Consistent stateful distributed stream processing. *Proceedings of the VLDB Endowment, 10*(12), 1718–1729. <https://doi.org/10.14778/3137765.3137777>
+- Cormode, G., & Muthukrishnan, S. (2005). An improved data stream summary: The count-min sketch and its applications. *Journal of Algorithms, 55*(1), 58–75. <https://doi.org/10.1016/j.jalgor.2003.12.001>
+- Datar, M., Gionis, A., Indyk, P., & Motwani, R. (2002). Maintaining stream statistics over sliding windows. *SIAM Journal on Computing, 31*(6), 1794–1813. <https://doi.org/10.1137/S0097539701398363>
+- European Commission. (2022). *ESCO handbook: European Skills, Competences, Qualifications and Occupations* (v1.1). Publications Office of the European Union. <https://esco.ec.europa.eu/>
+- European Union Agency for Cybersecurity (ENISA). (2022). *European Cybersecurity Skills Framework (ECSF)*. <https://www.enisa.europa.eu/topics/education/european-cybersecurity-skills-framework>
+- European Union Agency for Cybersecurity (ENISA). (2024). *ENISA threat landscape 2024*. <https://www.enisa.europa.eu/publications/enisa-threat-landscape-2024>
+- ISC2. (2024). *2024 ISC2 cybersecurity workforce study*. <https://www.isc2.org/Insights/2024/10/ISC2-2024-Cybersecurity-Workforce-Study>
+- Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., Ye, Q., & Liu, T.-Y. (2017). LightGBM: A highly efficient gradient boosting decision tree. In *Advances in Neural Information Processing Systems 30*. <https://proceedings.neurips.cc/paper/2017/hash/6449f44a102fde848669bdd9eb6b76fa-Abstract.html>
+- Lee, K., Ippolito, D., Nystrom, A., Zhang, C., Eck, D., Callison-Burch, C., & Carlini, N. (2022). Deduplicating training data makes language models better. In *Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)* (pp. 8424–8445). Association for Computational Linguistics. <https://doi.org/10.18653/v1/2022.acl-long.577>
+- Metwally, A., Agrawal, D., & El Abbadi, A. (2005). Efficient computation of frequent and top-k elements in data streams. In T. Eiter & L. Libkin (Eds.), *Database Theory – ICDT 2005* (Lecture Notes in Computer Science, Vol. 3363, pp. 398–412). Springer. <https://doi.org/10.1007/978-3-540-30570-5_27>
+- Montiel, J., Halford, M., Mastelini, S. M., Bolmier, G., Sourty, R., Vaysse, R., Zouitine, A., Gomes, H. M., Read, J., Abdessalem, T., & Bifet, A. (2021). River: Machine learning for streaming data in Python. *Journal of Machine Learning Research, 22*(110), 1–8. <https://www.jmlr.org/papers/v22/20-1380.html>
+- Stack Overflow. (2025). *2025 Stack Overflow Developer Survey*. <https://survey.stackoverflow.co/2025/>
+- Tan, S. C., Ting, K. M., & Liu, T. F. (2011). Fast anomaly detection for streaming data. In *Proceedings of the Twenty-Second International Joint Conference on Artificial Intelligence* (pp. 1511–1515). AAAI Press. <https://doi.org/10.5591/978-1-57735-516-8/IJCAI11-254>
+- Zhang, M., Jensen, K. N., Sonniks, S. D., & Plank, B. (2022). SkillSpan: Hard and soft skill extraction from English job postings. In *Proceedings of the 2022 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies* (pp. 4962–4984). Association for Computational Linguistics.
 
 ## Reference candidates (removed before submission)
 
