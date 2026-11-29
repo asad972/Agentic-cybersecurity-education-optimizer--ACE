@@ -88,7 +88,7 @@ counted in the hour they belong to (Akidau et al., 2021), and bursts are found
 with Half-Space Trees, an online anomaly detector for evolving streams
 (Tan et al., 2011), as implemented in River (Montiel et al., 2021). Every
 service runs in its own container, and Kubernetes manifests deploy the core
-services (Burns et al., 2016).
+services.
 
 The rest of this report describes the datasets (Section 2), the system
 architecture (Section 3), and our tests and experiments (Section 4).
