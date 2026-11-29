@@ -130,6 +130,7 @@ How it counts:
 - Topic names come from `ace.contracts`, never typed by hand.
 - Counters start from 0 when the exporter restarts and it carries on from where its consumer group stopped; Prometheus handles the restart, so the hourly and time-range panels stay right. The very first time it reads everything Kafka still keeps.
 - Duplicates, success rate and Unmapped share are worked out by Prometheus (recording rules), not by the exporter, for the same reason.
+- When stages in one Flink job read the same topic, an invalid record on it is reported once, by the stage listed first in the job's command, so it is not counted twice. For example, bad `skills.demand` records in `job-stages` show S4's name as producer, never S9's, and reordering the command moves the count to another stage. Errors a stage finds in its own work are always reported under its own name.
 - Sources and producers are free text, so label values are cut to 64 characters, and after 50 different values for one label the rest count as `other`.
 - A missing or unreadable `llm_cache` (e.g. before the LLM module has run) shows as "llm_cache not readable", never as an error.
 - `llm_cache` is keyed by task and input, not by time, so the spend check reads the whole table. It holds one row per paid call, so every 5 minutes is cheap.
