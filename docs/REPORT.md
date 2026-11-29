@@ -19,7 +19,7 @@ HOW TO ADD YOUR PART (delete nothing outside your own markers)
   older paper with (OLD) if you think it must stay; the team keeps 2–3 at most.
 - Images go in docs/images/ and are linked as images/<file>.png.
 - Figures and tables are numbered in reading order: the architecture section
-  has Figure 1 and Table 1, so the testing section starts at Table 2.
+  has Figure 1, so the testing section starts at Table 1.
 - Write as the team ("we"), not "M3 did". Who did what goes on the slides.
 -->
 
@@ -141,9 +141,9 @@ count of open jobs.
 <!-- M2 START -->
 
 ACE is an event-driven system of loosely coupled services, each in its own
-Docker container. Components connect only through Kafka topics, Cassandra
-tables or the REST API, so each member can build and test a component alone,
-and any data can be replayed through the whole pipeline again.
+Docker container. Components meet only through Kafka topics, Cassandra tables
+or the REST API, so each member can build and test a component alone, and any
+period can be replayed through the whole pipeline.
 
 ![Figure 1: ACE system architecture. The numbers follow the data from the online sources (1) to the web application (7), and each box names its owner.](images/architecture-report.png)
 
@@ -152,90 +152,83 @@ online sources (1) to the web application (7), and each box names its owner.*
 
 ### Data flow
 
-Agents (2 in Figure 1) collect Job Ads (a German job-ad history, 2015–2026),
-profiles (the Stack Overflow Developer Survey), Education Programmes (ENISA's
-CYBERHEAD), workforce figures (ISC2), Threat Events (OTX and AbuseIPDB) and a
-comparison of similar platforms. Agents that read free text share one AI model
-module with a cache and a daily budget. Every six hours, a planning
-orchestrator checks how recent the data in Kafka is and publishes up to five
-collection tasks for the agents. Ten stream stages on Apache Flink (4) read
-from Kafka (3) and publish counts, rankings and alerts back to it. A sink
-stores everything in Cassandra (5), batch jobs (6) add forecasts and the
-Skills Gap, and a FastAPI service with a React application (7) shows them. The
-job agent can also poll live job APIs, but they need API keys, so all results
-in this report come from the historical replay.
-
-Every Skill, Certification and Role is an entry in one closed Skill Taxonomy
-based on the ECSF (ENISA, 2022); other mentions are counted as Unmapped
-Skills. Demand and Supply use the same
-keys, so they can be compared.
+Agents (2 in Figure 1) publish the data of Section 2 to Kafka (3). Agents that
+read free text share one AI model module with a cache and a daily budget, and
+every six hours an orchestrator publishes collection tasks for them. Ten Flink
+stages (4) publish counts, rankings and alerts back to Kafka, a sink stores
+everything in Cassandra (5), batch jobs (6) add forecasts and the Skills Gap,
+and a FastAPI service with a React application (7) shows them. Every Skill,
+Certification and Role belongs to one closed Skill Taxonomy based on the ECSF
+(ENISA, 2022), so Demand and Supply share the same keys; other mentions count
+as Unmapped Skills.
 
 ### Ingestion and stream processing
 
-Agents publish only to Kafka. A durable, replayable log separates producers
-from consumers, so a bug fix can reprocess history by reading a topic again.
-All 20 topics, with their JSON Schema and key, are listed in one file. A
-message that fails its schema goes to `errors.invalid` and is counted. Topics
-are keyed by country code, so one Country's events stay in order, and
-historical datasets are replayed in date order along the same path as live
-data.
-
-The ten stages (Table 1) run as three PyFlink jobs, which give event-time
-windows, watermarks and checkpointed state on Kafka (Carbone et al., 2017).
-S7 and S8 each run as their own job, and the other eight stages share one job,
-because each job is a Java process of about 700 MB. Each job saves its state
-and offsets every 60 seconds, so a restarted job continues where it stopped.
-
-| Stage | Task | Algorithm |
-| --- | --- | --- |
-| S1 | Remove near-duplicate Job Ads | MinHash + LSH |
-| S2 | Extract Skills, Certifications, ECSF Role | Taxonomy match + AI model |
-| S3 | Top 10 Skills and Certifications, 30 days | Space-Saving |
-| S4 | Daily Demand per Country | Count-Min Sketch |
-| S5 | Supply per Country, 365 days | DGIM (exponential histograms) |
-| S6 | Demand drift | ADWIN |
-| S7 | Threat counts per hour and day | Tumbling windows |
-| S8 | Threat bursts per Country | Half-Space Trees |
-| S9 | Emerging Unmapped Skills | Lossy Counting |
-| S10 | Distinct hiring companies | HyperLogLog |
-
-*Table 1: The ten stream stages, two per team member.*
-
-A shared stage base enforces the common rules, so a stage supplies only its
-algorithm. Windows use the date inside the record, not the arrival time;
-records more than one hour late (15 minutes for threats) are set aside and
-counted. The same code also runs as plain Python under the same watermark
-rules, so every stage is tested with fake records.
-
-**S3 Top 10** keeps one Space-Saving summary (Metwally et al., 2005) with
-k = 100 counters per Country, day and kind (Skill or Certification). A count
-is at most N/k too high, here 1% of the N mentions, and every item above that
-share is sure to be kept. Two summaries can be merged into one, so when a day
-closes, the stage merges it with the 29 days before it and publishes the
-30-day Top 10. Memory stays at 30 days × 2 kinds × 100 counters per Country.
-
-**S4 Demand frequency** keeps one Count-Min Sketch (Cormode, 2017) per
-Country and day, with depth d = 5 and width w = 2048. An estimate is
-never below the true count and, with probability 1 − e^−d (about 99.3%), at
-most (e/w)·N above it, which is 0.13% of that day's N mentions. A sketch
-cannot list its keys, so the closed taxonomy is what makes it usable: when the
-day closes, the stage asks the sketch for every taxonomy entry. The number of
-Job Ads per day is counted exactly. Both stages trade a small, bounded error
-for fixed memory.
+The 20 topics each have a JSON Schema and are keyed by country code, so one
+Country's events stay in order; invalid messages go to `errors.invalid`.
+Historical data is replayed in date order along the same path as live data.
+The ten stages run as three PyFlink jobs with event-time windows,
+watermarks and state checkpointed every 60 seconds (Carbone et al., 2017): S7,
+S8, and one job for the other eight. Records more than one hour late (15
+minutes for threats) are set aside and counted.
 
 <!-- M2 END -->
 
-<!-- M5 START: 2–3 sentences on S9 (Lossy Counting) and S10 (HyperLogLog),
-     in the same style as the S3 and S4 paragraphs above. -->
+<!-- M1 START: 1–2 sentences each on S1 and S2. -->
 
-**S9 Emerging skills** uses Lossy Counting to keep approximate counts of the
-frequent Unmapped Skill mentions per Country and day. It reports 30-day
-candidates with their error bounds for people to review; nothing is added to
-the taxonomy automatically. **S10 Hiring companies** merges daily HyperLogLog
-sketches (Cormode, 2017) per Country over 30 days to estimate how many
-distinct organisations are hiring, without storing which companies they are.
-Both keep bounded-memory summaries, so their outputs are estimates, not exact
-counts.
+**S1 Near-duplicate filter** drops a Job Ad whose Jaccard similarity to an ad
+from the same Country in the last 30 days is at least 0.75, found through
+128-permutation MinHash signatures and LSH.
+
+**S2 Skill extraction** matches titles and texts against the names and aliases
+in the Skill Taxonomy and infers the ECSF Role; a hook for an AI extractor of
+Unmapped Skills is not enabled yet.
+
+<!-- M1 END -->
+
+<!-- M2 START -->
+
+**S3 Top 10** merges daily Space-Saving summaries (Metwally et al., 2005) with
+k = 100 counters per Country into a 30-day Top 10, in which a count is at most
+1% of the mentions too high.
+
+**S4 Demand frequency** keeps a Count-Min Sketch (Cormode, 2017) per Country
+and day (d = 5, w = 2048), which never underestimates and, with probability
+99.3%, overestimates by at most 0.13% of the day's mentions.
+
+<!-- M2 END -->
+
+<!-- M3 START: 1–2 sentences each on S5 and S6. -->
+
+**S5 Supply frequency** keeps a rolling 365-day count per Country and Skill in
+a DGIM exponential histogram (Datar et al., 2002) with a 5% target error
+(ε = 0.05).
+
+**S6 Demand drift** runs ADWIN (Montiel et al., 2021) with δ = 0.002 on the
+daily Demand of each Top 10 Skill, per Country and for Europe; a European
+alert makes the forecast job retrain early.
+
+<!-- M3 END -->
+
+<!-- M4 START: 1–2 sentences each on S7 and S8. -->
+
+**S7 Threat frequency** counts Threat Events per Country and type in hourly and
+daily tumbling windows, which the watermark closes 15 minutes after their end
+(Akidau et al., 2021).
+
+**S8 Threat bursts** scores the hourly counts with a Half-Space Trees model per
+Country (Tan et al., 2011), and alerts at a score of at least 0.5 when an hour
+has at least 15 events and over three times the usual total.
+
+<!-- M4 END -->
+
+<!-- M5 START: 1–2 sentences each on S9 and S10. -->
+
+**S9 Emerging skills** applies Lossy Counting to Unmapped Skill mentions per
+Country and reports 30-day candidates with error bounds for people to review.
+
+**S10 Hiring companies** merges daily HyperLogLog sketches (Cormode, 2017) per
+Country over 30 days to estimate how many distinct organisations are hiring.
 
 <!-- M5 END -->
 
@@ -243,28 +236,15 @@ counts.
 
 ### Storage, batch and serving
 
-Cassandra tables are designed from the queries: one table per dashboard
-question, partitioned so that a query reads one partition. The sink writes
-every message as an upsert on the full primary key and commits the Kafka
-offset only afterwards, so a replay or a restarted stage rewrites identical
-rows instead of adding duplicates.
-
-Batch jobs use pandas, statsmodels and LightGBM, not Spark. Every week, the
-forecast job predicts monthly Skill Demand 12 months ahead per Country and for
-Europe, keeping whichever of SARIMA and LightGBM was more accurate on the last
-three known months. Every month, the gap job divides Demand by Supply. The
-FastAPI service is the only reader of Cassandra for the web application, and
-pushes alerts from Kafka to the browser over a WebSocket.
-
-Every component is packaged as a Docker image, and development runs on Docker
-Compose. The Kubernetes manifests deploy Kafka and Cassandra as three-node
-StatefulSets with replication factor 3, a Flink cluster with one JobManager
-and two TaskManagers, the sink, the API, the web application behind an
-Ingress, the threat agent, the platform agent as a one-off Job, and the batch
-jobs as CronJobs. The other agents, the AI model server and the stage jobs on
-the Flink cluster are not in the manifests yet. Prometheus and Grafana show
-pipeline health, including late and invalid records and the AI model's daily
-spend.
+Cassandra has one table per dashboard question. The sink upserts every message
+on its full primary key before committing the Kafka offset, so a replay adds no
+duplicates. Every week, the forecast job predicts monthly Demand 12 months
+ahead with whichever of SARIMA and LightGBM was more accurate on the last
+three months; every month, the gap job divides Demand by Supply. FastAPI
+pushes alerts to the browser over a WebSocket. Development runs on Docker
+Compose, Kubernetes manifests deploy Kafka and Cassandra as three-node
+StatefulSets and the core services, and Prometheus and Grafana monitor
+pipeline health.
 
 <!-- M2 END -->
 
@@ -272,43 +252,35 @@ spend.
 
 <!-- M3 START: at most 2 pages with the lines below. Move your text from
      docs/M3-testing-experiments.md here, with APA citations, written as the
-     team. Your results table is Table 2. -->
+     team. Your results table is Table 1. -->
 
 ### Method
 
 We combined automated tests with a deterministic experiment harness. Offline
-tests use fake records to check JSON contracts, event-time boundaries, late
-data, replay suppression, checkpoint restoration, configuration errors and
-failure handling without Kafka or Cassandra. Separately marked integration
+tests use fake records to check contracts, event-time boundaries, late data,
+replays, checkpoint restores and failure handling without Kafka or Cassandra. Separately marked integration
 tests cover PyFlink and Cassandra. The experiment harness imports the
 production code for S5, S6 and forecasting instead of reimplementing it. It uses
-seed `20261122`, records its Python and library versions, rounds metrics to four
-decimal places and reproduces the checked-in result file in a Linux Docker
-image. Stream and forecast experiments use separate environments because River
-0.23 requires pandas below version 3, while the forecast package pins pandas
-3.1.1.
+seed `20261122`, records its library versions and reproduces the checked-in
+result file in a Linux Docker image.
 
 For S5, we compared every DGIM exponential-histogram estimate (Datar et al.,
 2002) with an exact inclusive 365-day rolling sum. Each of the stationary,
 seasonal and bursty Supply scenarios contains 100 fixed-seed trials of 730
-daily counts. We recorded relative and absolute error, bucket count and the
-number of active profiles each bucket represents, and checked the bucket
-size, order and compression invariants after every observation.
+daily counts. We recorded relative and absolute error and the bucket count,
+and checked the histogram invariants after every observation.
 
 For S6, we ran 100 trials of 365 observations through the River ADWIN
 implementation that production uses (Montiel et al., 2021), with
-`delta=0.002` and `clock=1`. Stationary
-Demand had mean 20; upward and downward scenarios changed between means 20 and
-40 on day 180. Nonnegative Gaussian noise had standard deviation 3. We measured
-false alerts, correctly directed detections, misses and detection delay.
+`delta=0.002` and `clock=1`. Stationary Demand had mean 20; upward and downward scenarios changed between means 20 and
+40 on day 180. Nonnegative Gaussian noise had standard deviation 3.
 
-Forecast evaluation used synthetic data because ACE has no versioned
+Forecasts were evaluated on synthetic data, as ACE has no versioned
 multi-year Demand series. Four 84-month series modelled stable seasonality,
 trend plus seasonality, an abrupt level change and intermittent Demand. From
 origins 48, 60 and 72, four methods forecast the next 12 months: seasonal
 naive, SARIMA, LightGBM (Ke et al., 2017) and the selection policy used in
-production. We measured MAE,
-MAPE excluding zero actuals, nominal 95% interval coverage and interval width.
+production. We measured MAE, MAPE excluding zero actuals, nominal 95% interval coverage and interval width.
 
 ### Results
 
@@ -322,44 +294,37 @@ MAPE excluding zero actuals, nominal 95% interval coverage and interval width.
 | Forecast | Level change | MAE 6.6111 / 6.7237 / 3.7421 / 6.2985; policy coverage 86.11% |
 | Forecast | Intermittent Demand | MAE 14.4722 / 12.3851 / 11.0912 / 11.7633; policy coverage 72.22% |
 
-*Table 2: Deterministic S5, S6 and forecast experiment results. SN means
+*Table 1: Deterministic S5, S6 and forecast experiment results. SN means
 seasonal naive.*
 
 DGIM's mean error stayed near 2.6%, and its 95th percentile stayed below the
 configured 5% target in every workload. The 8.33% maximum came from small
 early counts, where the allowed upward integer rounding is large compared
-with the exact value; every absolute error still met the implemented bound. A
-rolling population never needed more than 103 buckets, with up to 79.66
-active profiles per bucket.
+with the exact value; every absolute error still met the implemented bound.
 
 ADWIN produced no stationary or pre-change false alerts and detected every
-injected shift in the expected direction. This supports the configuration for
-clear sustained changes, but it does not establish a zero false-positive rate
-on real Demand. No forecast model won every scenario. The production policy
+injected shift in the expected direction, though this does not prove a zero
+false-positive rate on real Demand. No forecast model won every scenario. The production policy
 was best for stable seasonality, SARIMA for trend, and LightGBM after the
 level change and for intermittent Demand. Because the policy chooses on a
 three-month holdout, it can pick a model that does worse over the following
-12 months. Coverage ranged from 52.78% to 97.22%; LightGBM's recursively forecast
-quantiles are not formally calibrated prediction intervals.
+12 months, and LightGBM's recursively forecast quantiles are not formally
+calibrated prediction intervals.
 
-In the final run on the report branch, 326 shared and streaming tests outside
-Flink passed, three Cassandra tests were skipped, 20 Flink tests were
-deselected and one failed as expected. The forecast tests gave 44 passes and
-two skips caused by the environment: live Cassandra and host-native
-LightGBM/OpenMP. LightGBM ran in the canonical Linux image, where all seven
-experiment-harness tests passed and the result file matched exactly. The
-Docker PyFlink parity tests for S5 and S6 both passed.
+In the final run, 326 shared and streaming tests outside Flink and 44
+forecast tests passed, with one expected failure and skips only where live
+Cassandra or host-native LightGBM was missing. All seven experiment-harness
+tests and the Docker PyFlink parity tests for S5 and S6 passed.
 
-These fixed-seed synthetic workloads cover only a few distributions and abrupt
-changes. They leave out gradual drift, real reporting gaps, adversarial bursts
-and latency or memory at production scale. With only three forecast origins
-per scenario, the results show reproducible implementation behaviour and
-bounded state, not how well ACE generalises to the real European labour
+These fixed-seed synthetic workloads leave out gradual drift, real reporting
+gaps, adversarial bursts and latency or memory at production scale. With only
+three forecast origins per scenario, the results show reproducible behaviour
+and bounded state, not how well ACE generalises to the real European labour
 market.
 
 <!-- M3 END -->
 
-How the other stages are tested (one line each):
+How the other stages are tested:
 
 <!-- M1 START: one line on how S1 and S2 are tested. -->
 
@@ -379,11 +344,10 @@ How the other stages are tested (one line each):
 
 - S7 is tested with fake threat events against exact hourly and daily counts,
   including grace-period boundaries, repeated event IDs, late and invalid
-  records and checkpoint serialisation; S8 is tested with synthetic hourly
-  counts for warm-up, the score and upward gates, zero-filled quiet hours, the
-  cooldown and checkpoint restore, and on the demo data it must find only the
-  injected spike. For both stages, a real PyFlink run must match the plain
-  Python runner.
+  records and checkpoints; S8 with synthetic hourly counts for warm-up, its
+  alert gates, quiet hours, the cooldown and checkpoint restore, and on the
+  demo data it must find only the injected spike. For both, a real PyFlink run
+  must match the plain Python runner.
 
 <!-- M4 END -->
 
