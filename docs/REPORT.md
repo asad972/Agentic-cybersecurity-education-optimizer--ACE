@@ -146,11 +146,10 @@ Docker container. Components connect only through Kafka topics, Cassandra
 tables or the REST API, so each member can build and test a component alone,
 and any data can be replayed through the whole pipeline again.
 
-![Figure 1: ACE system architecture. The numbers follow the data from the online sources (1) to the web application (7); each box names its owner, and dashed boxes are designed but not built yet.](images/architecture-report.png)
+![Figure 1: ACE system architecture. The numbers follow the data from the online sources (1) to the web application (7), and each box names its owner.](images/architecture-report.png)
 
 *Figure 1: ACE system architecture. The numbers follow the data from the
-online sources (1) to the web application (7); each box names its owner, and
-dashed boxes are designed but not built yet.*
+online sources (1) to the web application (7), and each box names its owner.*
 
 ### Data flow
 

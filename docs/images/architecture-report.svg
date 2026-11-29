@@ -2,7 +2,7 @@
 <defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#777"/></marker><marker id="head-rev" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#777"/></marker></defs>
 <rect width="1600" height="1010" fill="#fff"/>
 <text x="20" y="38" font-size="26" font-weight="700" fill="#222" text-anchor="start">ACE system architecture</text>
-<text x="20" y="64" font-size="15" font-weight="400" fill="#555" text-anchor="start">Solid arrows: data flow. The numbers follow the data from the online sources (1) to the web application (7). Dashed boxes are designed but not built yet.</text>
+<text x="20" y="64" font-size="15" font-weight="400" fill="#555" text-anchor="start">Solid arrows: data flow. The numbers follow the data from the online sources (1) to the web application (7).</text>
 <rect x="270" y="84" width="1320" height="792" rx="14" fill="none" stroke="#aaa" stroke-width="1.5" stroke-dasharray="8 6"/>
 <text x="286" y="103" font-size="14" font-weight="600" fill="#666" text-anchor="start">Docker containers · Docker Compose for development · Kubernetes manifests in deploy/k8s (partly complete)</text>
 <rect x="20" y="112" width="232" height="748" rx="12" fill="#f4f4f2" stroke="#9a9a94" stroke-width="1.5"/>
@@ -14,9 +14,9 @@
 <text x="44" y="274" font-size="16" font-weight="600" fill="#222" text-anchor="start">Job ads</text>
 <text x="44" y="294" font-size="13" font-weight="400" fill="#555" text-anchor="start">German job-ad history</text>
 <text x="44" y="312" font-size="13" font-weight="400" fill="#555" text-anchor="start">2015–2026</text>
-<rect x="32" y="335" width="208" height="70" rx="7" fill="#fafafa" stroke="#999" stroke-dasharray="6 4"/>
-<text x="44" y="359" font-size="16" font-weight="600" fill="#888" text-anchor="start">IT professionals</text>
-<text x="44" y="379" font-size="13" font-weight="400" fill="#888" text-anchor="start">Stack Overflow survey</text>
+<rect x="32" y="335" width="208" height="70" rx="7" fill="#fff" stroke="#cfcfcf"/>
+<text x="44" y="359" font-size="16" font-weight="600" fill="#222" text-anchor="start">IT professionals</text>
+<text x="44" y="379" font-size="13" font-weight="400" fill="#555" text-anchor="start">Stack Overflow survey</text>
 <rect x="32" y="420" width="208" height="70" rx="7" fill="#fff" stroke="#cfcfcf"/>
 <text x="44" y="444" font-size="16" font-weight="600" fill="#222" text-anchor="start">University courses</text>
 <text x="44" y="464" font-size="13" font-weight="400" fill="#555" text-anchor="start">ENISA CYBERHEAD</text>
@@ -34,25 +34,21 @@
 <text x="314" y="143" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">2</text>
 <text x="336" y="144" font-size="19" font-weight="700" fill="#222" text-anchor="start">Agents: collect</text>
 <text x="306" y="166" font-size="13" font-weight="400" fill="#555" text-anchor="start" font-style="italic">Python · one shared AI module</text>
-<rect x="302" y="185" width="276" height="62" rx="7" fill="#fafafa" stroke="#999" stroke-dasharray="6 4"/>
-<text x="314" y="209" font-size="16" font-weight="600" fill="#888" text-anchor="start">Orchestrator</text>
-<text x="314" y="229" font-size="13" font-weight="400" fill="#888" text-anchor="start">plans what to collect</text>
+<rect x="302" y="185" width="276" height="62" rx="7" fill="#fff" stroke="#cfcfcf"/>
+<text x="314" y="209" font-size="16" font-weight="600" fill="#222" text-anchor="start">Orchestrator</text>
+<text x="314" y="229" font-size="13" font-weight="400" fill="#555" text-anchor="start">plans what to collect</text>
 <rect x="540" y="194" width="30" height="20" rx="4" fill="#e6e6e6"/>
 <text x="555.0" y="209" font-size="12" font-weight="700" fill="#333" text-anchor="middle">M1</text>
-<rect x="460" y="194" width="75" height="20" rx="4" fill="#ffffff" stroke="#999" stroke-dasharray="3 2"/>
-<text x="497.5" y="209" font-size="12" font-weight="700" fill="#777" text-anchor="middle">planned</text>
 <rect x="302" y="250" width="276" height="70" rx="7" fill="#fff" stroke="#cfcfcf"/>
 <text x="314" y="274" font-size="16" font-weight="600" fill="#222" text-anchor="start">Job ads agent</text>
 <text x="314" y="294" font-size="13" font-weight="400" fill="#555" text-anchor="start">replays the job-ad history</text>
 <rect x="540" y="259" width="30" height="20" rx="4" fill="#e6e6e6"/>
 <text x="555.0" y="274" font-size="12" font-weight="700" fill="#333" text-anchor="middle">M1</text>
-<rect x="302" y="335" width="276" height="70" rx="7" fill="#fafafa" stroke="#999" stroke-dasharray="6 4"/>
-<text x="314" y="359" font-size="16" font-weight="600" fill="#888" text-anchor="start">Profile agent</text>
-<text x="314" y="379" font-size="13" font-weight="400" fill="#888" text-anchor="start">survey answers → profiles</text>
+<rect x="302" y="335" width="276" height="70" rx="7" fill="#fff" stroke="#cfcfcf"/>
+<text x="314" y="359" font-size="16" font-weight="600" fill="#222" text-anchor="start">Profile agent</text>
+<text x="314" y="379" font-size="13" font-weight="400" fill="#555" text-anchor="start">survey answers → profiles</text>
 <rect x="540" y="344" width="30" height="20" rx="4" fill="#e6e6e6"/>
 <text x="555.0" y="359" font-size="12" font-weight="700" fill="#333" text-anchor="middle">M1</text>
-<rect x="460" y="344" width="75" height="20" rx="4" fill="#ffffff" stroke="#999" stroke-dasharray="3 2"/>
-<text x="497.5" y="359" font-size="12" font-weight="700" fill="#777" text-anchor="middle">planned</text>
 <rect x="302" y="420" width="276" height="70" rx="7" fill="#fff" stroke="#cfcfcf"/>
 <text x="314" y="444" font-size="16" font-weight="600" fill="#222" text-anchor="start">Education agent</text>
 <text x="314" y="464" font-size="13" font-weight="400" fill="#555" text-anchor="start">courses → ECSF roles</text>
@@ -260,11 +256,9 @@
 <text x="92" y="941" font-size="14" font-weight="400" fill="#444" text-anchor="start">data flow</text>
 <line x1="200" y1="936" x2="260" y2="936" stroke="#777" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#head)"/>
 <text x="270" y="941" font-size="14" font-weight="400" fill="#444" text-anchor="start">control (collection tasks)</text>
-<rect x="22" y="956" width="58" height="26" rx="5" fill="#fafafa" stroke="#999" stroke-dasharray="6 4"/>
-<text x="92" y="974" font-size="14" font-weight="400" fill="#444" text-anchor="start">designed, not built yet</text>
-<rect x="266" y="960" width="30" height="20" rx="4" fill="#b0306a"/>
-<text x="281.0" y="975" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">AI</text>
-<text x="306" y="974" font-size="14" font-weight="400" fill="#444" text-anchor="start">uses the AI module to read text</text>
+<rect x="22" y="960" width="30" height="20" rx="4" fill="#b0306a"/>
+<text x="37.0" y="975" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">AI</text>
+<text x="62" y="974" font-size="14" font-weight="400" fill="#444" text-anchor="start">uses the AI module to read text</text>
 <text x="560" y="912" font-size="15" font-weight="700" fill="#222" text-anchor="start">Owners</text>
 <text x="560" y="941" font-size="14" font-weight="400" fill="#444" text-anchor="start">M1 Singh Multani Gurinder</text>
 <text x="760" y="941" font-size="14" font-weight="400" fill="#444" text-anchor="start">M2 Ullah Asad</text>
