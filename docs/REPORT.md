@@ -234,7 +234,7 @@ FastAPI service is the only reader of Cassandra for the web application, and
 pushes alerts from Kafka to the browser over a WebSocket.
 
 Every component is packaged as a Docker image, and development runs on Docker
-Compose. The Kubernetes manifests (Burns et al., 2016) deploy Kafka and
+Compose. The Kubernetes manifests deploy Kafka and
 Cassandra as three-node StatefulSets with replication factor 3, a Flink
 cluster with one JobManager and two TaskManagers, the sink, the API, the web
 application behind an Ingress, the threat agent, and the batch jobs as
@@ -393,9 +393,6 @@ How the other stages are tested (one line each):
 
 <!-- M2 START -->
 
-- Burns, B., Grant, B., Oppenheimer, D., Brewer, E., & Wilkes, J. (2016).
-  Borg, Omega, and Kubernetes. *Communications of the ACM, 59*(5), 50–57.
-  <https://doi.org/10.1145/2890784>
 - Carbone, P., Ewen, S., Fóra, G., Haridi, S., Richter, S., & Tzoumas, K.
   (2017). State management in Apache Flink: Consistent stateful distributed
   stream processing. *Proceedings of the VLDB Endowment, 10*(12), 1718–1729.
