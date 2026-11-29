@@ -448,6 +448,8 @@ jobs:
       # which the two stage jobs above already do.
       - name: Build the stage images
         run: |
+          docker build --target runtime -f streaming/s1_dedup/Dockerfile .
+          docker build --target runtime -f streaming/s2_skill_extraction/Dockerfile .
           docker build --target runtime -f streaming/s3_top10/Dockerfile .
           docker build --target runtime -f streaming/s4_demand_frequency/Dockerfile .
           docker build --target runtime -f streaming/s5_supply_frequency/Dockerfile .

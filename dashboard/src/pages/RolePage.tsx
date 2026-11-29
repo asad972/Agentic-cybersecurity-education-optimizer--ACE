@@ -314,7 +314,7 @@ export function RolePage() {
       {activeError && <ErrorState message={activeError} retry={retryAll} />}
 
       {!activeError && (latestDay.loading || rolesQuery.loading || detailQuery.loading) && !detail && (
-        <Loading text="Loading ECSF role profileâ€¦" />
+        <Loading text="Loading ECSF role profile…" />
       )}
 
       {!activeError && detail && (
@@ -443,7 +443,7 @@ export function RolePage() {
                 <span className="pill">{detail.role}</span>
               </div>
               {mapQuery.loading && !roleMap ? (
-                <Loading text="Loading European demand mapâ€¦" />
+                <Loading text="Loading European demand map…" />
               ) : (
                 roleMap && (
                   <>
@@ -541,7 +541,7 @@ export function RolePage() {
                           )}
                           {item.aliases.length > 0 && (
                             <p className="role-aliases">
-                              Aliases: {item.aliases.join(' Â· ')}
+                              Aliases: {item.aliases.join(' · ')}
                             </p>
                           )}
                         </li>
@@ -674,7 +674,7 @@ export function RolePage() {
                             <strong>{prog.name}</strong>
                             <span>
                               {prog.institution}
-                              {prog.level ? ` Â· ${prog.level}` : ''}
+                              {prog.level ? ` · ${prog.level}` : ''}
                             </span>
                           </div>
                           {prog.url && (
