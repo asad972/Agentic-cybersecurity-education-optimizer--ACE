@@ -212,8 +212,8 @@ share is sure to be kept. Two summaries can be merged into one, so when a day
 closes, the stage merges it with the 29 days before it and publishes the
 30-day Top 10. Memory stays at 30 days × 2 kinds × 100 counters per Country.
 
-**S4 Demand frequency** keeps one Count-Min Sketch (Cormode & Muthukrishnan,
-2005) per Country and day, with depth d = 5 and width w = 2048. An estimate is
+**S4 Demand frequency** keeps one Count-Min Sketch (Cormode, 2017) per
+Country and day, with depth d = 5 and width w = 2048. An estimate is
 never below the true count and, with probability 1 − e^−d (about 99.3%), at
 most (e/w)·N above it, which is 0.13% of that day's N mentions. A sketch
 cannot list its keys, so the closed taxonomy is what makes it usable: when the
@@ -393,7 +393,7 @@ How the other stages are tested (one line each):
 
 - Akidau, T., Begoli, E., Chernyak, S., Hueske, F., Knight, K., Knowles, K., Mills, D., & Sotolongo, D. (2021). Watermarks in stream processing systems: Semantics and comparative analysis of Apache Flink and Google Cloud Dataflow. *Proceedings of the VLDB Endowment, 14*(12), 3135–3147. <https://doi.org/10.14778/3476311.3476389>
 - Carbone, P., Ewen, S., Fóra, G., Haridi, S., Richter, S., & Tzoumas, K. (2017). State management in Apache Flink: Consistent stateful distributed stream processing. *Proceedings of the VLDB Endowment, 10*(12), 1718–1729. <https://doi.org/10.14778/3137765.3137777>
-- Cormode, G., & Muthukrishnan, S. (2005). An improved data stream summary: The count-min sketch and its applications. *Journal of Algorithms, 55*(1), 58–75. <https://doi.org/10.1016/j.jalgor.2003.12.001>
+- Cormode, G. (2017). Data sketching. *Communications of the ACM, 60*(9), 48–55. <https://doi.org/10.1145/3080008>
 - Datar, M., Gionis, A., Indyk, P., & Motwani, R. (2002). Maintaining stream statistics over sliding windows. *SIAM Journal on Computing, 31*(6), 1794–1813. <https://doi.org/10.1137/S0097539701398363>
 - European Commission. (2022). *ESCO handbook: European Skills, Competences, Qualifications and Occupations* (v1.1). Publications Office of the European Union. <https://esco.ec.europa.eu/>
 - European Union Agency for Cybersecurity (ENISA). (2022). *European Cybersecurity Skills Framework (ECSF)*. <https://www.enisa.europa.eu/topics/education/european-cybersecurity-skills-framework>
@@ -430,9 +430,8 @@ How the other stages are tested (one line each):
   (2017). State management in Apache Flink: Consistent stateful distributed
   stream processing. *Proceedings of the VLDB Endowment, 10*(12), 1718–1729.
   <https://doi.org/10.14778/3137765.3137777>
-- (OLD) Cormode, G., & Muthukrishnan, S. (2005). An improved data stream
-  summary: The count-min sketch and its applications. *Journal of Algorithms,
-  55*(1), 58–75. <https://doi.org/10.1016/j.jalgor.2003.12.001>
+- Cormode, G. (2017). Data sketching. *Communications of the ACM, 60*(9),
+  48–55. <https://doi.org/10.1145/3080008>
 - European Union Agency for Cybersecurity (ENISA). (2022). *European
   Cybersecurity Skills Framework (ECSF)*.
   <https://www.enisa.europa.eu/topics/education/european-cybersecurity-skills-framework>
