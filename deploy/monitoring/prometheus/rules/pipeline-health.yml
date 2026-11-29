@@ -20,7 +20,7 @@ groups:
             0
           )
 
-      # Share of S2's input that came out with at least one Skill, last hour.
+      # Share of S2's input that came out as a valid output message (including skills: []), last hour.
       # No value when nothing came in.
       - record: ace:extraction_success:ratio1h
         labels:

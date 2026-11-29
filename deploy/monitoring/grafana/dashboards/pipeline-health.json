@@ -674,7 +674,7 @@
     {
       "type": "timeseries",
       "title": "Extraction success rate (per hour)",
-      "description": "Share of S2's input that came out with at least one Skill: skills.demand ÷ jobs.clean for job ads, skills.supply ÷ raw.profiles for profiles, over the hour before each point. Below 100 % means S2 found no Skill or the message was invalid.",
+      "description": "Share of S2's input that came out as a valid output message (including skills: []): skills.demand ÷ jobs.clean for job ads, skills.supply ÷ raw.profiles for profiles, over the hour before each point. Below 100 % means a message failed schema validation or was dropped.",
       "id": 14,
       "datasource": {
         "type": "prometheus",
