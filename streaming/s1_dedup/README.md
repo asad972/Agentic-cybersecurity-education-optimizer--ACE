@@ -16,3 +16,33 @@
 ```powershell
 python -m pytest streaming/s1_dedup -m "not flink"
 ```
+
+## Run
+
+| File | What it does |
+| --- | --- |
+| `__main__.py` | Runs S1 near-duplicate filtering over a file of `raw.jobs` messages and writes `jobs_clean.jsonl` and `invalid.jsonl` |
+| `fixtures/raw_jobs.jsonl` | Four sample job ads (two unique, one duplicate, one invalid) for tests and a Docker smoke test |
+| `Dockerfile` | The stage image (`runtime`) and an image that runs S1's tests (`test`) |
+
+On a file of `raw.jobs` messages, one JSON message per line, from `streaming/`:
+
+```powershell
+python -m s1_dedup --input s1_dedup/fixtures/raw_jobs.jsonl --output-dir out
+```
+
+`--engine flink` runs the same records on a local Flink instead (needs Java). Reading from and publishing to Kafka belongs to the deployment.
+
+In Docker, from the repository root (name the `runtime` stage; without `--target`, Docker builds the `test` stage):
+
+```powershell
+docker build --target runtime -f streaming/s1_dedup/Dockerfile -t ace-s1 .
+docker run --rm ace-s1 --input s1_dedup/fixtures/raw_jobs.jsonl --output-dir /output --engine flink
+```
+
+The image has no default input, so it never processes the fake job ads unless asked to; started without arguments it prints the usage and exits. To run S1's tests in Docker:
+
+```powershell
+docker build --target test -f streaming/s1_dedup/Dockerfile -t ace-s1-test .
+docker run --rm ace-s1-test -m "not flink" streaming/s1_dedup
+```
