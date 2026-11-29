@@ -72,6 +72,7 @@ for topic, rec in _sample_inputs():
 Path('streaming/s2_skill_extraction/tests/recordings/s2_skill_extraction.json').write_text(
     json.dumps({'recordings': recordings}, indent=2) + '\n', encoding='utf-8'
 )
+```
 
 
 ## Run
@@ -86,7 +87,7 @@ Build and run in Docker from the repository root (specify `--target runtime`; wi
 
 ```powershell
 docker build --target runtime -f streaming/s2_skill_extraction/Dockerfile -t ace-s2 .
-docker run --rm ace-s2
+docker run --rm ace-s2 --input s2_skill_extraction/fixtures/jobs_clean.jsonl --output-dir /output --no-llm --engine flink
 docker build --target test -f streaming/s2_skill_extraction/Dockerfile -t ace-s2-test .
 docker run --rm ace-s2-test -m "not flink" streaming/s2_skill_extraction
 ```

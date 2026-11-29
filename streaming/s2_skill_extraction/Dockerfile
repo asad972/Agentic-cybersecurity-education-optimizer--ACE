@@ -17,7 +17,8 @@ RUN useradd --create-home --uid 10001 ace && mkdir /output && chown ace:ace /out
 USER ace
 WORKDIR /app/streaming
 ENTRYPOINT ["python", "-m", "s2_skill_extraction"]
-CMD ["--input", "s2_skill_extraction/fixtures/jobs_clean.jsonl", "--output-dir", "/output", "--no-llm"]
+# No default input: the image never processes the fake job ads unless asked to.
+CMD []
 
 # S2's tests, including the Flink one:
 #   docker build --target test -f streaming/s2_skill_extraction/Dockerfile -t ace-s2-test .

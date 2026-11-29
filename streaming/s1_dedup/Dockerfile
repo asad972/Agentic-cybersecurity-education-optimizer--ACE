@@ -16,7 +16,8 @@ RUN useradd --create-home --uid 10001 ace && mkdir /output && chown ace:ace /out
 USER ace
 WORKDIR /app/streaming
 ENTRYPOINT ["python", "-m", "s1_dedup"]
-CMD ["--input", "s1_dedup/fixtures/raw_jobs.jsonl", "--output-dir", "/output"]
+# No default input: the image never processes the fake job ads unless asked to.
+CMD []
 
 # S1's tests, including the Flink one:
 #   docker build --target test -f streaming/s1_dedup/Dockerfile -t ace-s1-test .
