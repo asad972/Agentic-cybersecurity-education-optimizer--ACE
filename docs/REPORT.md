@@ -155,14 +155,17 @@ dashed boxes are designed but not built yet.*
 ### Data flow
 
 Agents (2 in Figure 1) collect Job Ads (a German job-ad history, 2015–2026),
-Education Programmes (ENISA's CYBERHEAD), workforce figures (ISC2), Threat
-Events (OTX and AbuseIPDB) and a comparison of similar platforms. Agents that
-read free text share one AI model module with a cache and a daily budget. Ten
-stream stages on Apache Flink (4) read from Kafka (3) and publish counts,
-rankings and alerts back to it. A sink stores everything in Cassandra (5),
-batch jobs (6) add forecasts and the Skills Gap, and a FastAPI service with a
-React application (7) shows them. The Profile agent, the live job APIs and the
-planning orchestrator are designed but not built yet.
+profiles (the Stack Overflow Developer Survey), Education Programmes (ENISA's
+CYBERHEAD), workforce figures (ISC2), Threat Events (OTX and AbuseIPDB) and a
+comparison of similar platforms. Agents that read free text share one AI model
+module with a cache and a daily budget. Every six hours, a planning
+orchestrator checks how recent the data in Kafka is and publishes up to five
+collection tasks for the agents. Ten stream stages on Apache Flink (4) read
+from Kafka (3) and publish counts, rankings and alerts back to it. A sink
+stores everything in Cassandra (5), batch jobs (6) add forecasts and the
+Skills Gap, and a FastAPI service with a React application (7) shows them. The
+job agent can also poll live job APIs, but they need API keys, so all results
+in this report come from the historical replay.
 
 Every Skill, Certification and Role is an entry in one closed Skill Taxonomy
 based on the European Cybersecurity Skills Framework (ECSF) (ENISA, 2022);
@@ -179,10 +182,11 @@ are keyed by country code, so one Country's events stay in order, and
 historical datasets are replayed in date order along the same path as live
 data.
 
-The ten stages (Table 1) run as PyFlink jobs on one Flink cluster, which gives
-event-time windows, watermarks and checkpointed state on Kafka (Carbone et
-al., 2017). Each job saves its state and offsets every 60 seconds, so a
-restarted job continues where it stopped.
+The ten stages (Table 1) run as three PyFlink jobs, which give event-time
+windows, watermarks and checkpointed state on Kafka (Carbone et al., 2017).
+S7 and S8 each run as their own job, and the other eight stages share one job,
+because each job is a Java process of about 700 MB. Each job saves its state
+and offsets every 60 seconds, so a restarted job continues where it stopped.
 
 | Stage | Task | Algorithm |
 | --- | --- | --- |
@@ -257,9 +261,9 @@ Every component is packaged as a Docker image, and development runs on Docker
 Compose. The Kubernetes manifests deploy Kafka and
 Cassandra as three-node StatefulSets with replication factor 3, a Flink
 cluster with one JobManager and two TaskManagers, the sink, the API, the web
-application behind an Ingress, the threat agent, and the batch jobs as
-CronJobs. The other agents, the AI model server and the stage jobs on the
-Flink cluster are still to be added to them. Prometheus and Grafana show
+application behind an Ingress, the threat agent, the platform agent as a
+one-off Job, and the batch jobs as CronJobs. The other agents, the AI model
+server and the stage jobs on the Flink cluster are still to be added to them. Prometheus and Grafana show
 pipeline health, including late and invalid records and the AI model's daily
 spend.
 
