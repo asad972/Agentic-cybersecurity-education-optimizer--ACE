@@ -232,8 +232,8 @@ for fixed memory.
 **S9 Emerging skills** uses Lossy Counting to retain approximate frequent
 counts of Unmapped Skill mentions per Country and day; it reports 30-day
 candidates with error bounds for human taxonomy review, not automatic
-additions. **S10 Hiring companies** merges daily HyperLogLog sketches per
-Country over 30 days to estimate distinct hiring organizations without
+additions. **S10 Hiring companies** merges daily HyperLogLog sketches
+(Cormode, 2017) per Country over 30 days to estimate distinct hiring organizations without
 retaining company-level membership. Both use bounded-memory summaries, so
 their outputs are estimates rather than exact counts.
 
