@@ -28,23 +28,23 @@ HOW TO ADD YOUR PART (delete nothing outside your own markers)
 <!-- M4 START: structured abstract, at most 200 words.
      Background, goal, method, results, impact (one or two sentences each). -->
 
-The United States has CyberSeek, but Europe has no public, country-level view
-of the cybersecurity skills employers ask for, the skills the workforce offers
-and how threats develop. ACE, the Agentic
-Cybersecurity Education Optimizer, provides such a view for 32 countries: the
-EU27, the EEA, the United Kingdom and Switzerland. Separate agents
-collect job ads, education programmes, workforce figures and threat events, and
-publish every record to Kafka. Ten stream-mining stages on Apache Flink use
-bounded-memory summaries and online detectors to find the Top 10 skills,
-Demand and Supply, drift, emerging skills, hiring companies and threat bursts.
-Cassandra stores the results. Batch jobs forecast Demand and compute the
-Skills Gap, and a FastAPI and React application shows everything on maps and
-dashboards with live alerts. In deterministic experiments, the Supply estimate
-had a mean relative error of about 2.6%, and drift detection found every
-injected shift after a median of three to four days, with no false alerts. No
-forecasting model was best for every Demand pattern. ACE shows that such a
-view can be built from open sources with bounded memory, and it is a base for
-adding live job and profile sources.
+Europe does not have a platform like CyberSeek which provides a public,
+country-level view of the cybersecurity skills the employers ask for, the
+skills the workforce offers and how threats develop. Our project ACE (short
+for Agentic Cybersecurity Education Optimizer) provides such a view for 32
+European countries: the EU27, the EEA, the United Kingdom and Switzerland.
+Separate agents collect job ads, education programmes, workforce figures and
+threat events. Every record is then published to Kafka. Ten stream-mining
+stages on Apache Flink use bounded-memory summaries and online detectors to
+find the top 10 skills, supply and demand, drift, emerging skills, hiring
+companies and threat bursts. Cassandra stores the results. Batch jobs forecast
+Demand and compute the Skills Gap. Finally, a FastAPI and React application
+shows everything on maps and dashboards with live alerts. In deterministic
+experiments, the Supply estimate had a mean relative error of about 2.6%.
+Drift detection found every injected shift after a median of three to four
+days, with no false alerts. No forecasting model was best for every Demand
+pattern. ACE shows that such a view can be built from open sources with
+bounded memory, and it is a base for adding live job and profile sources.
 
 <!-- M4 END -->
 
@@ -68,26 +68,32 @@ Threat Landscape summarise them for Europe (ENISA, 2024). Neither shows how
 activity develops in each country, or when one country sees an unusual rise.
 
 The goal of ACE is to connect these sources in one country-level view: skill
-Demand (how often job ads ask for a Skill), skill Supply (how many profiles
-show it), the Skills Gap between the two, and threat activity. Every mention is
-matched against one closed Skill Taxonomy based on the European Cybersecurity
-Skills Framework (ECSF) (ENISA, 2022), so that Demand and Supply are counted in
-the same terms and can be compared.
+Demand (how often job ads ask for a skill), skill Supply (how many profiles
+show it), the Skills Gap between the two, and threat activity. Every mention
+is matched against one closed Skill Taxonomy based on the European
+Cybersecurity Skills Framework (ECSF) (ENISA, 2022), so that Demand and Supply
+are counted in the same terms and can be compared. CyberSeek combines US
+cybersecurity workforce figures with career pathways and information on skills
+development. It is a model for what ACE should offer, not a source of European
+country values. ENISA's European Cybersecurity Skills Framework (ECSF) defines
+12 cybersecurity role profiles, each with tasks, skills, knowledge and
+competences (ENISA, 2022). We use the ECSF to link education programmes to
+cybersecurity roles, and check each link against what the programme itself
+describes.
 
-The project brief requires Kafka for ingestion, Cassandra for storage,
-Kubernetes or Docker Swarm for deployment, and no Apache Spark. This leads to
-an event-driven design: agents publish every record to Kafka, and later
-components meet only through Kafka topics, Cassandra tables or the REST API,
-so any period can be replayed. Because the data arrive as unbounded streams,
-most of the analysis is stream mining. Ten stages on Apache Flink use event
-time and checkpointed state (Carbone et al., 2017), and the counting stages
-keep summaries of bounded size instead of re-reading history. For threats,
-hourly windows are closed by watermarks, so late observations are still
-counted in the hour they belong to (Akidau et al., 2021), and bursts are found
-with Half-Space Trees, an online anomaly detector for evolving streams
-(Tan et al., 2011), as implemented in River (Montiel et al., 2021). Every
-service runs in its own container, and Kubernetes manifests deploy the core
-services.
+The project brief requires Kafka for ingestion, Cassandra for storage and
+Kubernetes or Docker Swarm for deployment. This leads to an event-driven
+design: agents publish every record to Kafka, and later components meet only
+through Kafka topics, Cassandra tables or the REST API, so any period can be
+replayed. Because the data arrive as unbounded streams, most of the analysis
+is stream mining. Ten stages on Apache Flink use event time and checkpointed
+state (Carbone et al., 2017), and the counting stages keep summaries of
+bounded size instead of re-reading history. For threats, hourly windows are
+closed by watermarks, so late observations are still counted in the hour they
+belong to (Akidau et al., 2021). Bursts are found with Half-Space Trees, an
+online anomaly detector for evolving streams (Tan et al., 2011), as
+implemented in River (Montiel et al., 2021). Every service runs in its own
+container, and Kubernetes manifests deploy the core services.
 
 The rest of this report describes the datasets (Section 2), the system
 architecture (Section 3), and our tests and experiments (Section 4).
