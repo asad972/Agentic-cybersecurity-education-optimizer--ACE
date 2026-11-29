@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -258,6 +259,18 @@ def test_checkpoints_go_to_one_folder_per_job(monkeypatch, tmp_path):
     assert kafka.checkpoint_dir(Counts()).endswith("/.cache/ace/checkpoints/test-counts")
 
 
+def test_checkpoint_uris_keep_spaces_and_accents_as_they_are(monkeypatch, tmp_path):
+    """Flink creates and opens a folder exactly as the URI spells it, so a %20 for a
+    space would put checkpoints where latest_checkpoint() never looks."""
+    base = tmp_path / "Jane Doé" / "ckpt"
+    monkeypatch.setenv("ACE_CHECKPOINT_DIR", str(base))
+    folder = (base / "test-counts").resolve()
+    assert kafka.checkpoint_dir(Counts()) == "file:///" + folder.as_posix().lstrip("/")
+    assert "%" not in kafka.checkpoint_dir(Counts())
+    chk = _checkpoint(base / "test-counts", "run-a", 1, mtime=1_000)
+    assert kafka.latest_checkpoint(Counts()) == "file:///" + chk.resolve().as_posix().lstrip("/")
+
+
 def test_a_job_with_several_stages_is_named_after_the_job_not_its_stages():
     """So adding a stage to a job, or removing one, keeps the others' checkpoints."""
     assert kafka.job_name(Counts()) == "test-counts"
@@ -265,8 +278,7 @@ def test_a_job_with_several_stages_is_named_after_the_job_not_its_stages():
     assert kafka.job_name([Counts(), OtherCounts()], job="test-job") == "test-job"
     with pytest.raises(ValueError, match="needs a job name"):
         kafka.job_name([Counts(), OtherCounts()])
-    # Flink creates the folder exactly as the file:// URI spells it, escapes included
-    # (e.g. %2B for "+"), so a name with such a character would never be found again.
+    # The job name becomes a folder name, so only characters safe on every system.
     for bad in ["a+b", "a b", "../up", "", "-x"]:
         with pytest.raises(ValueError, match="job name"):
             kafka.job_name(Counts(), job=bad)
@@ -296,6 +308,28 @@ def test_latest_checkpoint_is_the_newest_finished_one(monkeypatch, tmp_path):
     assert kafka.latest_checkpoint([Counts()], job="test-job") == job.resolve().as_uri()
 
 
+def test_state_is_dropped_only_when_the_stages_changed(monkeypatch, tmp_path, capsys):
+    """Otherwise unmatched state means the uids changed, and the job must not start empty."""
+    monkeypatch.setenv("ACE_CHECKPOINT_DIR", str(tmp_path))
+    folder = tmp_path / "test-job"
+    both = [Counts(), OtherCounts()]
+    assert kafka.may_drop_state(both, job="test-job") is False          # nothing to restore
+    assert (folder / kafka.STAGES_FILE).read_text().split() == ["test-counts", "test-other-counts"]
+    _checkpoint(folder, "run-a", 1, mtime=time.time() + 60)            # written after that start
+    assert kafka.may_drop_state(both, job="test-job") is False          # same stages: no dropping
+    _checkpoint(folder, "run-a", 2, mtime=time.time() + 120)
+    assert kafka.may_drop_state([Counts()], job="test-job") is True     # a stage was removed
+    assert "removed: test-other-counts" in capsys.readouterr().out
+    # That start stopped before its first checkpoint: the checkpoint still holds the removed stage.
+    for number in (1, 2):
+        os.utime(folder / "run-a" / f"chk-{number}" / "_metadata", (0, 0))
+    assert kafka.may_drop_state([Counts()], job="test-job") is True
+    assert "stopped before its first checkpoint" in capsys.readouterr().out
+    # Checkpoints from before the list of stages was saved.
+    (folder / kafka.STAGES_FILE).unlink()
+    assert kafka.may_drop_state([Counts()], job="test-job") is True
+
+
 def _settings(env) -> dict:
     return dict(env._j_stream_execution_environment.getConfiguration().toMap())
 
@@ -319,7 +353,11 @@ def test_an_unbounded_job_starts_from_its_latest_checkpoint(monkeypatch, tmp_pat
     settings = _settings(kafka.build_job(Counts(), "localhost:9092"))
     assert settings["execution.state-recovery.path"] == chk.resolve().as_uri()
     assert settings["execution.state-recovery.claim-mode"] == "CLAIM"
-    assert settings["execution.state-recovery.ignore-unclaimed-state"] == "true"
+    assert settings["execution.state-recovery.ignore-unclaimed-state"] == "true"   # no saved stages yet
+    # Restarted with the same stages after a newer checkpoint: unmatched state is an error.
+    _checkpoint(tmp_path / "test-counts", "run-b", 5, mtime=time.time() + 60)
+    settings = _settings(kafka.build_job(Counts(), "localhost:9092"))
+    assert settings["execution.state-recovery.ignore-unclaimed-state"] == "false"
     # A bounded run (tests, backfills) never restores.
     assert "execution.state-recovery.path" not in _settings(kafka.build_job(Counts(), "localhost:9092", bounded=True))
 

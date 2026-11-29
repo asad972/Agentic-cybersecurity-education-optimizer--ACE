@@ -91,7 +91,7 @@ The dashboard shows numbers only after data has passed through the pipeline. The
 
 ### After changing code
 
-Run the start command again. `--build` rebuilds only the images whose files changed, and Compose restarts only the services that changed.
+Run the start command again. `--build` rebuilds only the images whose files changed, and Compose restarts only the services that changed. The three stage services share one image, `ace-stage`, which only `s7-threat-frequency` builds. To restart just one of the others after a change, name both: `docker compose up -d --build s7-threat-frequency job-stages`.
 
 ### Logs
 

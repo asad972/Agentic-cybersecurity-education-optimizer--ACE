@@ -166,7 +166,9 @@ services:
 
   s8-threat-bursts:
     <<: *stage
-    pull_policy: never   # built by s7-threat-frequency, never pulled from a registry
+    # Built by s7-threat-frequency, never pulled from a registry. To rebuild it on its
+    # own, name both: docker compose up -d --build s7-threat-frequency s8-threat-bursts
+    pull_policy: never
     container_name: ace-s8
     command: ["s8_threat_bursts.stage:ThreatBurstStage"]
 
@@ -176,7 +178,9 @@ services:
   # the job (--job), so adding a stage here or removing one keeps the others' state.
   job-stages:
     <<: *stage
-    pull_policy: never   # built by s7-threat-frequency, never pulled from a registry
+    # Built by s7-threat-frequency, never pulled from a registry. To rebuild it on its
+    # own, name both: docker compose up -d --build s7-threat-frequency job-stages
+    pull_policy: never
     container_name: ace-job-stages
     command:
       - --job

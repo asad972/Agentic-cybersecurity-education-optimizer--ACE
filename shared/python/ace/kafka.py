@@ -223,9 +223,7 @@ def job_name(stages: Any, job: str | None = None) -> str:
         if len(listed) > 1:
             raise ValueError("a job with several stages needs a job name (--job)")
         return listed[0].name
-    # Only characters that a file:// URI keeps as they are: Flink creates the folder
-    # exactly as the URI spells it, so an escaped character (e.g. %2B for "+") would
-    # put it where latest_checkpoint() never looks.
+    # Only characters that are safe in a folder name on every system.
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", job):
         raise ValueError(f"a job name may only hold letters, digits, '-' and '_', got {job!r}")
     return job
@@ -238,7 +236,17 @@ def checkpoint_dir(stages: Any, job: str | None = None) -> str:
     (default ~/.cache/ace/checkpoints). Without a folder Flink keeps
     checkpoints in memory, where a job's state may be at most 5 MB.
     """
-    return _checkpoint_folder(stages, job).as_uri()
+    return _file_uri(_checkpoint_folder(stages, job))
+
+
+def _file_uri(path: Path) -> str:
+    """path as a file:// URI for Flink, with nothing escaped.
+
+    Flink creates and opens a folder exactly as the URI spells it, so the %20 that
+    Path.as_uri() writes for a space (e.g. in C:\\Users\\Jane Doe) would become part
+    of the folder name, where latest_checkpoint() never looks.
+    """
+    return "file:///" + path.as_posix().lstrip("/")
 
 
 def _checkpoint_folder(stages: Any, job: str | None) -> Path:
@@ -254,9 +262,57 @@ def latest_checkpoint(stages: Any, job: str | None = None) -> str | None:
     writes chk-<n>/_metadata last, so a folder without it was never finished
     (for example, the container stopped while writing it).
     """
+    newest = _latest_metadata(stages, job)
+    return _file_uri(newest.parent) if newest else None
+
+
+def _latest_metadata(stages: Any, job: str | None) -> Path | None:
     finished = _checkpoint_folder(stages, job).glob("*/chk-*/_metadata")
-    newest = max(finished, key=lambda metadata: metadata.stat().st_mtime, default=None)
-    return newest.parent.as_uri() if newest else None
+    return max(finished, key=lambda metadata: metadata.stat().st_mtime, default=None)
+
+
+STAGES_FILE = "stages.txt"   # in the checkpoint folder: the stages of the job's last start
+
+
+def may_drop_state(stages: Any, job: str | None = None) -> bool:
+    """Whether restoring may drop state from the latest checkpoint, and save this start's stages.
+
+    State is matched to operators by uid, and a uid starts with its stage's name.
+    State that matches no operator is dropped only when the job's stages changed:
+    they differ from those in STAGES_FILE, there is no such file yet, or the last
+    start stopped before its first checkpoint (so the checkpoint is older than
+    the file). What changed is printed, so dropped state never goes unnoticed.
+    With the same stages, unmatched state means the uids changed, and the job
+    fails to start instead of running on with empty state.
+    """
+    stages = _as_list(stages)
+    folder = _checkpoint_folder(stages, job)
+    names = sorted(stage.name for stage in stages)
+    saved_file = folder / STAGES_FILE
+    metadata = _latest_metadata(stages, job)
+    try:
+        saved = saved_file.read_text(encoding="utf-8").split()
+        stopped_early = metadata is not None and metadata.stat().st_mtime < saved_file.stat().st_mtime
+    except FileNotFoundError:
+        saved, stopped_early = None, False
+    folder.mkdir(parents=True, exist_ok=True)
+    saved_file.write_text("\n".join(names) + "\n", encoding="utf-8")
+    if metadata is None:
+        return False
+    if saved is None:
+        print("No saved list of stages: state of any stage not in this job is dropped", flush=True)
+        return True
+    if saved != names:
+        added = ", ".join(sorted(set(names) - set(saved))) or "none"
+        removed = ", ".join(sorted(set(saved) - set(names))) or "none"
+        print(f"Stages changed since the last start (added: {added}; removed: {removed}): "
+              "the state of removed stages is dropped", flush=True)
+        return True
+    if stopped_early:
+        print("The last start stopped before its first checkpoint: "
+              "state of any stage not in this job is dropped", flush=True)
+        return True
+    return False
 
 
 def _as_list(stages: Any) -> list[Any]:
@@ -311,13 +367,15 @@ def build_job(stages: Any, bootstrap_servers: str, bounded: bool = False,
         checkpoints.set_string("execution.checkpointing.externalized-checkpoint-retention",
                                "RETAIN_ON_CANCELLATION")
         restore = latest_checkpoint(stages, job)
+        drop_unmatched = may_drop_state(stages, job)
         if restore:
             checkpoints.set_string("execution.state-recovery.path", restore)
             # The new run owns the checkpoint and deletes it once it has a newer one.
             checkpoints.set_string("execution.state-recovery.claim-mode", "CLAIM")
-            # State of a stage no longer in this job is dropped instead of blocking
-            # the start; the operator uids match the rest to their stages.
-            checkpoints.set_string("execution.state-recovery.ignore-unclaimed-state", "true")
+            # Only when the stages changed is a removed stage's state dropped instead
+            # of blocking the start; the operator uids match the rest to their stages.
+            checkpoints.set_string("execution.state-recovery.ignore-unclaimed-state",
+                                   str(drop_unmatched).lower())
             print(f"Restoring from {restore}", flush=True)
         env.configure(checkpoints)
     checked_inputs: set[str] = set()
