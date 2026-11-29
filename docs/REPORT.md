@@ -42,7 +42,7 @@ a FastAPI and React application shows them on maps and dashboards with live
 alerts. In deterministic experiments, the Supply estimate kept a
 mean relative error of about 2.6%, drift detection found every injected shift
 after a median of three to four days without false alerts, and no forecasting
-model was best for every Demand pattern. **Impact.** ACE shows that such a view
+model was best for every Demand pattern. ACE shows that such a view
 can be built from open sources with bounded memory, and it gives a base for
 adding live job and profile sources.
 
