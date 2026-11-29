@@ -131,9 +131,6 @@ class S2SkillExtractionStage(RecordStage):
         extraction = self._extract(topic, record)
         self._record_unmapped(len(extraction.unmapped))
 
-        # Shared contracts (skills_demand / skills_supply) currently require skills minItems >= 1.
-        if not extraction.skills:
-            return
 
         if topic == JOBS_CLEAN:
             out: dict[str, Any] = {

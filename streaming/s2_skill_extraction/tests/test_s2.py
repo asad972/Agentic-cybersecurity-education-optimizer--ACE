@@ -113,15 +113,17 @@ def _sample_inputs() -> list[tuple[str, dict[str, str]]]:
     ]
 
 
-def test_s2_extracts_demand_and_supply_and_skips_empty_skills() -> None:
+def test_s2_extracts_demand_and_supply_and_emits_empty_skills() -> None:
     stage = S2SkillExtractionStage(use_llm=False)
     res = run_local(stage, _sample_inputs())
 
     demand = res.published(SKILLS_DEMAND)
     supply = res.published(SKILLS_SUPPLY)
     assert len(res.invalid) == 0
-    assert len(demand) == 1
+    assert len(demand) == 2
     assert len(supply) == 1
+    assert demand[1]["event_id"] == "33333333-3333-3333-3333-333333333333"
+    assert demand[1]["skills"] == []
 
     d_msg = demand[0]
     assert d_msg["event_id"] == "11111111-1111-1111-1111-111111111111"
@@ -156,7 +158,8 @@ def test_s2_recorded_llm_extractor_emits_unmapped_skills_and_uses_cache() -> Non
     assert len(res.invalid) == 0
     demand = res.published(SKILLS_DEMAND)
     supply = res.published(SKILLS_SUPPLY)
-    assert len(demand) == 1
+    assert len(demand) == 2
+    assert demand[1]["skills"] == []
     assert len(supply) == 1
 
     assert "Intrusion Detection" in demand[0]["skills"]
@@ -173,7 +176,7 @@ def test_s2_recorded_llm_extractor_emits_unmapped_skills_and_uses_cache() -> Non
     assert provider.calls == 3
 
     res_cached = run_local(stage, records)
-    assert len(res_cached.published(SKILLS_DEMAND)) == 1
+    assert len(res_cached.published(SKILLS_DEMAND)) == 2
     assert len(res_cached.published(SKILLS_SUPPLY)) == 1
     assert provider.calls == 3
     stage.close()
@@ -295,3 +298,51 @@ def test_s2_skill_extraction_flink() -> None:
     local_pairs = sorted((o.topic, o.value["event_id"]) for o in local_res.outputs)
     flink_pairs = sorted((o.topic, o.value["event_id"]) for o in flink_outs)
     assert flink_pairs == local_pairs
+
+
+def test_s2_emits_empty_skills_when_unmapped_mentions_exist() -> None:
+    def _unmapped_only(topic: str, record: dict, taxonomy: object) -> object:
+        from ace.taxonomy import ExtractionResult
+
+        return ExtractionResult(
+            skills=(),
+            certifications=(),
+            unmapped=("Zero-Trust Mesh",),
+            ecsf_role=None,
+        )
+
+    stage = S2SkillExtractionStage(extractor=_unmapped_only, use_llm=False)
+    job_ad = {
+        "event_id": "44444444-4444-4444-4444-444444444444",
+        "source": "adzuna",
+        "country": "DE",
+        "posted_date": "2026-10-04",
+        "job_title": "Security Architect",
+        "company": "Acme",
+        "description": "Experience with Zero-Trust Mesh architectures.",
+    }
+    res = run_local(stage, [(JOBS_CLEAN, job_ad)])
+    assert len(res.invalid) == 0
+    demand = res.published(SKILLS_DEMAND)
+    assert len(demand) == 1
+    assert demand[0]["skills"] == []
+    assert demand[0]["unmapped"] == ["Zero-Trust Mesh"]
+
+def test_s2_emits_completely_unmatched_record_with_empty_skills() -> None:
+    stage = S2SkillExtractionStage(use_llm=False)
+    empty_profile = {
+        "event_id": "55555555-5555-5555-5555-555555555555",
+        "source": "stackoverflow_survey",
+        "country": "ES",
+        "profile_date": "2026-10-05",
+        "headline": "Retail Store Manager",
+        "text": "Managed inventory schedules and customer service teams.",
+    }
+    res = run_local(stage, [(RAW_PROFILES, empty_profile)])
+    assert len(res.invalid) == 0
+    supply = res.published(SKILLS_SUPPLY)
+    assert len(supply) == 1
+    assert supply[0]["skills"] == []
+    assert supply[0]["certifications"] == []
+    assert supply[0]["unmapped"] == []
+    assert "ecsf_role" not in supply[0]
