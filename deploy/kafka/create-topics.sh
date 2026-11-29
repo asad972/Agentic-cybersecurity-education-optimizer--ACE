@@ -29,7 +29,15 @@ partitions_for() {
 # partitions, so they are listed at the end with how to recreate them.
 wrong=()
 
-# First column of every line except the header
+# First column of every line except the header. Read into a variable first: under
+# set -e a failed assignment stops the script, so a missing or unreadable TOPICS_FILE
+# fails kafka-init instead of creating nothing and reporting success.
+topics="$(tail -n +2 "$TOPICS_FILE" | cut -d, -f1 | tr -d '\r')"
+if [ -z "${topics//[[:space:]]/}" ]; then
+  echo "ERROR: no topics found in $TOPICS_FILE" >&2
+  exit 1
+fi
+
 while read -r topic; do
   [ -z "$topic" ] && continue
   want="$(partitions_for "$topic")"
@@ -45,7 +53,7 @@ while read -r topic; do
   if [ -n "$have" ] && [ "$have" -gt "$want" ]; then
     wrong+=("$topic ($have partitions, needs $want)")
   fi
-done < <(tail -n +2 "$TOPICS_FILE" | cut -d, -f1 | tr -d '\r')
+done <<< "$topics"
 
 echo "Topics ready:"
 /opt/kafka/bin/kafka-topics.sh --bootstrap-server "$BOOTSTRAP" --list
