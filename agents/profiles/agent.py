@@ -25,6 +25,11 @@ logger = logging.getLogger(__name__)
 
 RAW_PROFILES_TOPIC = contracts.topic("raw.profiles").name
 
+# Survey free-text answers can be longer than the csv module's default limit of
+# 131,072 characters (one 2025 answer has 175,026). 2**31 - 1 is the largest
+# limit Windows accepts.
+CSV_FIELD_SIZE_LIMIT = 2**31 - 1
+
 
 class KafkaJsonProducer:
     """Thin wrapper around kafka.KafkaProducer matching ace.replay's producer protocol."""
@@ -95,6 +100,7 @@ def _infer_survey_date(path: Path, fallback: str | None) -> str:
 def _csv_to_temp_jsonl(csv_path: Path, tmp_dir: Path, survey_date: str | None) -> Path:
     """Convert a Stack Overflow survey CSV file into a temporary JSONL file."""
     out_path = tmp_dir / f"{csv_path.stem}.jsonl"
+    csv.field_size_limit(CSV_FIELD_SIZE_LIMIT)
     with (
         csv_path.open("r", encoding="utf-8-sig", newline="") as src,
         out_path.open("w", encoding="utf-8", newline="\n") as dst,

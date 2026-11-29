@@ -203,6 +203,34 @@ def test_replay_stackoverflow_csv_and_checkpoint_resume(tmp_path: Path) -> None:
     assert producer_retry.sent == []
 
 
+def test_stackoverflow_csv_with_very_long_free_text_answer(tmp_path: Path) -> None:
+    # The 2025 survey has one free-text answer of 175,026 characters, longer
+    # than the 131,072 that Python's csv module accepts by default.
+    csv_path = tmp_path / "results_2025.csv"
+    with csv_path.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=["ResponseId", "Country", "DevType", "AIOpen", "LanguageHaveWorkedWith"])
+        writer.writeheader()
+        writer.writerow(
+            {
+                "ResponseId": "1",
+                "Country": "Germany",
+                "DevType": "Security professional",
+                "AIOpen": "x" * 200_000,
+                "LanguageHaveWorkedWith": "Python",
+            }
+        )
+
+    default_limit = csv.field_size_limit(131_072)
+    try:
+        producer = DryRunProducer()
+        agent = ProfileAgent(seconds_per_day=0.0, position_store=InMemoryPositionStore())
+        agent.replay_paths(csv_path, producer, dataset="so_2025")
+    finally:
+        csv.field_size_limit(default_limit)
+
+    assert [m["country"] for _, _, m in producer.sent] == ["DE"]
+
+
 def test_csv_without_year_requires_default_profile_date(tmp_path: Path) -> None:
     csv_path = tmp_path / "survey_results_public.csv"
     csv_path.write_text(
