@@ -46,10 +46,17 @@ while read -r topic; do
     --partitions "$want" --replication-factor "$REPLICATION" \
     --config "$TOPIC_CONFIG"
   # --if-not-exists leaves existing topics unchanged, so set it on those too.
-  /opt/kafka/bin/kafka-configs.sh --bootstrap-server "$BOOTSTRAP" \
-    --alter --entity-type topics --entity-name "$topic" --add-config "$TOPIC_CONFIG"
-  have="$(/opt/kafka/bin/kafka-topics.sh --bootstrap-server "$BOOTSTRAP" --describe --topic "$topic" \
-          | sed -n 's/.*PartitionCount: *\([0-9]*\).*/\1/p' | head -n 1)"
+  # This call and the check below only touch topics that exist already, so if one fails
+  # (e.g. a broker without the new topic's metadata yet) kafka-init warns and goes on.
+  if ! /opt/kafka/bin/kafka-configs.sh --bootstrap-server "$BOOTSTRAP" \
+      --alter --entity-type topics --entity-name "$topic" --add-config "$TOPIC_CONFIG"; then
+    echo "WARNING: could not set $TOPIC_CONFIG on $topic; rerun kafka-init to retry" >&2
+  fi
+  if ! have="$(/opt/kafka/bin/kafka-topics.sh --bootstrap-server "$BOOTSTRAP" --describe --topic "$topic" \
+               | sed -n 's/.*PartitionCount: *\([0-9]*\).*/\1/p' | head -n 1)"; then
+    echo "WARNING: could not check the partitions of $topic" >&2
+    have=""
+  fi
   if [ -n "$have" ] && [ "$have" -gt "$want" ]; then
     wrong+=("$topic ($have partitions, needs $want)")
   fi
