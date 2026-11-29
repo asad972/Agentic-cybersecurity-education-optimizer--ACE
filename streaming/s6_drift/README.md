@@ -109,6 +109,36 @@ python -m pip install -e "shared/python[flink,dev]"
 All settings are part of the checkpoint signature. Numeric types, finite
 ranges, and positive sizes are validated when the stage is constructed.
 
+## Run with Docker
+
+Run these commands from the repository root. Start Kafka and wait for the
+topic initializer to exit successfully:
+
+```bash
+docker compose -p ace up -d kafka kafka-init
+docker compose -p ace wait kafka-init
+```
+
+Build the runtime image and run the stage on the Compose network:
+
+```bash
+docker build --target runtime -f streaming/s6_drift/Dockerfile -t ace-s6 .
+docker run --rm --network ace_default -e KAFKA_BOOTSTRAP_SERVERS=kafka:29092 \
+  ace-s6 s6_drift.stage:DemandDrift
+```
+
+Pass the stage class explicitly. Use `--bounded` after the class to process only
+the available input and exit. The shared Kafka runner downloads and verifies the
+pinned Flink Kafka connector on first use if it is absent from its cache. The
+newest Demand day stays buffered until a later S4 day arrives.
+
+To run this stage's test suite, including local Flink, in Docker:
+
+```bash
+docker build --target test -f streaming/s6_drift/Dockerfile -t ace-s6-test .
+docker run --rm ace-s6-test
+```
+
 ## References
 
 - [River ADWIN 0.23.0 API](https://riverml.xyz/0.23.0/api/drift/ADWIN/)

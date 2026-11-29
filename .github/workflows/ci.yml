@@ -450,6 +450,8 @@ jobs:
         run: |
           docker build --target runtime -f streaming/s3_top10/Dockerfile .
           docker build --target runtime -f streaming/s4_demand_frequency/Dockerfile .
+          docker build --target runtime -f streaming/s5_supply_frequency/Dockerfile .
+          docker build --target runtime -f streaming/s6_drift/Dockerfile .
           docker build --target runtime -f streaming/s7_threat_frequency/Dockerfile .
           docker build --target runtime -f streaming/s8_threat_bursts/Dockerfile .
 
