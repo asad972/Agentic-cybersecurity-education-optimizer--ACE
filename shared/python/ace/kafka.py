@@ -324,16 +324,12 @@ def build_job(stages: Any, bootstrap_servers: str, bounded: bool = False,
     for stage in stages:
         topics = stage.inputs if isinstance(stage, ace_stage.RecordStage) else (stage.input,)
         records = read_topics(env, topics, bootstrap_servers, group_id=stage.name, bounded=bounded)
-        outputs, late = ace_stage.build_flink(stage, records)
         # Stages in one job that read the same topic (S7's hourly and daily branches)
         # each check its records. Only the first one reports an invalid input record,
-        # so it reaches errors.invalid once. Input errors carry the failed topic as key.
-        repeated = frozenset(contracts.topic(name).name for name in topics) & checked_inputs
-        if repeated:
-            invalid = contracts.INVALID_TOPIC
-            outputs = (outputs.filter(lambda out, skip=repeated: not (out[0] == invalid and out[1] in skip))
-                       .uid(f"{stage.name}/skip-repeated-input-errors"))
-        checked_inputs.update(contracts.topic(name).name for name in topics)
+        # so it reaches errors.invalid once. Errors a stage reports itself are kept.
+        names = frozenset(contracts.topic(name).name for name in topics)
+        outputs, late = ace_stage.build_flink(stage, records, skip_input_errors=names & checked_inputs)
+        checked_inputs.update(names)
         write_topics(outputs, bootstrap_servers, stage.name)
         if late is not None:
             # The late stream only counts late records (late_records_total); this sink

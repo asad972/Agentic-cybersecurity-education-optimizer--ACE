@@ -279,13 +279,17 @@ def _check_windows_paths(python: str) -> None:
         )
 
 
-def build_flink(stage: WindowedStage | RecordStage, stream):
+def build_flink(stage: WindowedStage | RecordStage, stream, skip_input_errors: frozenset[str] = frozenset()):
     """Add the stage to a Flink job.
 
     stream carries (topic, JSON text) pairs, as read from the input topics. Returns
     (outputs, late): outputs are (topic, key, JSON value) tuples ready for the
     Kafka sink, including errors.invalid messages; late are the late records,
     already counted in the late_records_total metric.
+
+    skip_input_errors names input topics whose invalid records another stage in the
+    same job already reports: the stage still drops them, but does not report them
+    again. Errors the stage reports itself from process() are always kept.
     """
     from pyflink.common import Duration, Time, Types, WatermarkStrategy
     from pyflink.common.watermark_strategy import TimestampAssigner
@@ -318,7 +322,7 @@ def build_flink(stage: WindowedStage | RecordStage, stream):
                 record, reason = text, f"not valid JSON: {error}"
             if reason is None:
                 yield topic, record
-            else:
+            elif topic not in skip_input_errors:
                 bad = contracts.invalid_record(topic, name, reason, record)
                 yield invalid_tag, as_tuple(contracts.Outgoing(contracts.INVALID_TOPIC, topic, bad))
 

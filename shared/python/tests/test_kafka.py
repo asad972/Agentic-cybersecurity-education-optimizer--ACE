@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from ace import kafka
-from ace.stage import WindowedStage
+from ace import contracts, kafka
+from ace.stage import RecordStage, WindowedStage
 
 
 @pytest.fixture
@@ -390,3 +390,51 @@ def test_stages_sharing_an_input_report_its_invalid_records_once(monkeypatch):
     with rows.execute_and_collect() as results:
         invalid = [tuple(row) for row in results if row[0] == "errors.invalid"]
     assert invalid == [("errors.invalid", "skills.demand")]
+
+
+class Ignores(RecordStage):
+    """Checks its input and publishes nothing."""
+
+    name = "test-ignores"
+    inputs = ("skills.demand",)
+
+    def process(self, topic, record, memory):
+        return []
+
+
+class Rejects(RecordStage):
+    """Reports every valid record as invalid itself, as S6 and S8 do for records they cannot use."""
+
+    name = "test-rejects"
+    inputs = ("skills.demand",)
+
+    def process(self, topic, record, memory):
+        yield contracts.INVALID_TOPIC, contracts.invalid_record(topic, self.name, "rejected", record)
+
+
+@pytest.mark.flink
+def test_a_later_stage_still_reports_its_own_errors_on_a_shared_input(monkeypatch):
+    """Only repeated input-check errors are skipped; an error the stage reports itself is kept."""
+    import json
+
+    from pyflink.common import Types
+
+    pair = Types.TUPLE([Types.STRING(), Types.STRING()])
+    valid = {"event_id": "0b6c1f4e-2f0a-4c4e-9d43-7a1e2b3c4d5e", "source": "adzuna",
+             "country": "DE", "posted_date": "2026-10-01", "skills": ["SIEM"]}
+    records = [("skills.demand", "{not json"), ("skills.demand", json.dumps(valid))]
+    outputs = []
+    monkeypatch.setattr(kafka, "read_topics",
+                        lambda env, topics, servers, group_id, bounded=False:
+                        env.from_collection(records, type_info=pair))
+    monkeypatch.setattr(kafka, "write_topics",
+                        lambda stream, servers, stage_name="ace": outputs.append(stream))
+    kafka.build_job([Ignores(), Rejects()], "localhost:9092", bounded=True)
+    rows = (outputs[0].union(outputs[1])
+            .filter(lambda out: out[0] == "errors.invalid")
+            .map(lambda out: out[2], output_type=Types.STRING()))
+    with rows.execute_and_collect() as results:
+        reported = sorted((error["producer"], error["reason"]) for error in map(json.loads, results))
+    # The bad JSON is reported once, by the first stage; the second stage's own error is kept.
+    assert [producer for producer, _ in reported] == ["test-ignores", "test-rejects"]
+    assert reported[1][1] == "rejected"
