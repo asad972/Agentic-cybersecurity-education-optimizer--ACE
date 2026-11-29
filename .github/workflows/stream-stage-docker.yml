@@ -1,0 +1,39 @@
+name: S9 and S10 Docker tests
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'streaming/s9_emerging_skills/**'
+      - 'streaming/s10_hiring_companies/**'
+      - 'streaming/conftest.py'
+      - 'shared/python/**'
+      - 'shared/schemas/**'
+      - '.github/workflows/stream-stage-docker.yml'
+  pull_request:
+    paths:
+      - 'streaming/s9_emerging_skills/**'
+      - 'streaming/s10_hiring_companies/**'
+      - 'streaming/conftest.py'
+      - 'shared/python/**'
+      - 'shared/schemas/**'
+      - '.github/workflows/stream-stage-docker.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docker-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        stage: [s9_emerging_skills, s10_hiring_companies]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build stage test image
+        run: docker build --target test -f streaming/${{ matrix.stage }}/Dockerfile -t ace-${{ matrix.stage }}:test .
+      - name: Run stage tests
+        run: docker run --rm ace-${{ matrix.stage }}:test
