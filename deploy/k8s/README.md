@@ -126,6 +126,8 @@ The threat agent reads `OTX_API_KEY` and `ABUSEIPDB_API_KEY`; the other keys are
 kubectl -n ace delete job kafka-init cassandra-init
 ```
 
+The `agg.*` and `alerts.*` topics have one partition, so stages read each country's records in order. On a cluster created before that, `kafka-init` keeps the old 3 partitions (Kafka cannot remove partitions) and its log ends with a WARNING listing those topics and the commands to delete them. After deleting them, delete the Job and apply again, as above, to recreate them with one partition. Their records are lost.
+
 ## Agents
 
 **Threat agent.** It polls OTX and AbuseIPDB every six hours and answers collection tasks from `tasks.collect`. Without both keys it stops at start-up (`OTX_API_KEY is required`), so the laptop layout runs no copy of it. After creating the Secret `ace-api-keys` (see [Settings](#settings)), switch it on:

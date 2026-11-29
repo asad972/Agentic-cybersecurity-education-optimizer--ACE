@@ -70,6 +70,12 @@ if [ "${#wrong[@]}" -gt 0 ]; then
   echo "WARNING: these topics were created with more partitions than they need, so stages"
   echo "may read one country's records out of order:"
   printf '  %s\n' "${wrong[@]}"
-  echo "Kafka cannot remove partitions. To recreate them on a local stack, reset it with"
-  echo "'docker compose down -v' and start it again (this deletes all Kafka and Cassandra data)."
+  echo "Kafka cannot remove partitions, so these topics must be recreated."
+  echo "Local stack: reset it with 'docker compose down -v' and start it again"
+  echo "  (this deletes all Kafka and Cassandra data)."
+  echo "Kubernetes: delete only these topics (their records are lost), then run this Job again:"
+  for entry in "${wrong[@]}"; do
+    echo "  kubectl -n ace exec kafka-0 -- /opt/kafka/bin/kafka-topics.sh --bootstrap-server $BOOTSTRAP --delete --topic ${entry%% *}"
+  done
+  echo "  kubectl -n ace delete job kafka-init   # then apply the manifests again"
 fi
