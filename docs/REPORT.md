@@ -28,22 +28,22 @@ HOW TO ADD YOUR PART (delete nothing outside your own markers)
 <!-- M4 START: structured abstract, at most 200 words.
      Background, goal, method, results, impact (one or two sentences each). -->
 
-Europe has no public, country-level view, like CyberSeek in
-the United States, of the cybersecurity skills employers ask for, the skills
-the workforce offers and how threats develop. ACE, the Agentic
+The United States has CyberSeek, but Europe has no public, country-level view
+of the cybersecurity skills employers ask for, the skills the workforce offers
+and how threats develop. ACE, the Agentic
 Cybersecurity Education Optimizer, provides such a view for 32 countries: the
 EU27, the EEA, the United Kingdom and Switzerland. Separate agents
-collect job ads, education programmes, workforce figures and threat events and
-publish every record to Kafka. Ten stream-mining stages on Apache Flink compute
-Top 10 skills, Demand and Supply, drift, emerging skills, hiring companies and
-threat bursts with bounded-memory summaries and online detectors. Cassandra
-stores the results, batch jobs forecast Demand and compute the Skills Gap, and
-a FastAPI and React application shows them on maps and dashboards with live
-alerts. In deterministic experiments, the Supply estimate kept a
-mean relative error of about 2.6%, drift detection found every injected shift
-after a median of three to four days without false alerts, and no forecasting
-model was best for every Demand pattern. ACE shows that such a view
-can be built from open sources with bounded memory, and it gives a base for
+collect job ads, education programmes, workforce figures and threat events, and
+publish every record to Kafka. Ten stream-mining stages on Apache Flink use
+bounded-memory summaries and online detectors to find the Top 10 skills,
+Demand and Supply, drift, emerging skills, hiring companies and threat bursts.
+Cassandra stores the results. Batch jobs forecast Demand and compute the
+Skills Gap, and a FastAPI and React application shows everything on maps and
+dashboards with live alerts. In deterministic experiments, the Supply estimate
+had a mean relative error of about 2.6%, and drift detection found every
+injected shift after a median of three to four days, with no false alerts. No
+forecasting model was best for every Demand pattern. ACE shows that such a
+view can be built from open sources with bounded memory, and it is a base for
 adding live job and profile sources.
 
 <!-- M4 END -->
@@ -54,19 +54,18 @@ adding live job and profile sources.
      The problem, the goal of ACE, and references to relevant papers,
      standards and technologies. -->
 
-Organisations in Europe, as elsewhere, report a persistent shortage of
-cybersecurity professionals, and the shortage concerns specific skills as well
-as numbers (ISC2, 2024). Educators, students and policy makers therefore need
-to know which skills are asked for in which country, how many people offer
-them, and how this changes over time. The evidence exists, but it is
-scattered: job ads appear on national portals and in datasets with different
-formats, survey answers describe skills in free text, programme catalogues
-list what is taught, and workforce studies often report only regional or
-EU-wide totals. The same holds for threats. Public threat-intelligence feeds
-publish observations continuously and worldwide, and annual reports such as
-the ENISA Threat Landscape summarise them for Europe (ENISA, 2024), but
-neither shows how activity develops in each country or when one country sees
-an unusual rise.
+Organisations in Europe, as elsewhere, report a lasting shortage of
+cybersecurity professionals, and what is missing is specific skills as much as
+people (ISC2, 2024). Educators, students and policy makers therefore need to
+know which skills are asked for in which country, how many people offer them,
+and how this changes over time. The evidence exists, but it is scattered. Job
+ads appear on national portals and in datasets with different formats. Survey
+answers describe skills in free text, programme catalogues list what is
+taught, and workforce studies often report only regional or EU-wide totals.
+Threats are no different. Public threat-intelligence feeds publish
+observations continuously and worldwide, and annual reports such as the ENISA
+Threat Landscape summarise them for Europe (ENISA, 2024). Neither shows how
+activity develops in each country, or when one country sees an unusual rise.
 
 The goal of ACE is to connect these sources in one country-level view: skill
 Demand (how often job ads ask for a Skill), skill Supply (how many profiles
@@ -98,13 +97,13 @@ architecture (Section 3), and our tests and experiments (Section 4).
 <!-- M5 START: 3–4 sentences on similar platforms (CyberSeek, ENISA ECSF),
      shortened from docs/M5-related-work.md. -->
 
-CyberSeek combines US cybersecurity workforce metrics with career pathways
-and skills-development information, making it a product reference rather
-than a source of European country values. ENISA's European Cybersecurity
-Skills Framework (ECSF) defines 12 cybersecurity role profiles with tasks,
-skills, knowledge and competences (ENISA, 2022). We use the ECSF to connect
-education programmes to cybersecurity roles, while reviewing each mapping
-against evidence from the programme itself.
+CyberSeek combines US cybersecurity workforce figures with career pathways
+and information on skills development. It is a model for what ACE should
+offer, not a source of European country values. ENISA's European
+Cybersecurity Skills Framework (ECSF) defines 12 cybersecurity role profiles,
+each with tasks, skills, knowledge and competences (ENISA, 2022). We use the
+ECSF to link education programmes to cybersecurity roles, and check each link
+against what the programme itself describes.
 
 <!-- M5 END -->
 
@@ -114,11 +113,11 @@ against evidence from the programme itself.
      Each dataset: source, period, size, licence or terms, how it is used,
      and its limits (for example Supply only for DE, GB and FR). -->
 
-To model European cybersecurity Demand and Supply, we combine two public labour-market datasets with a small synthetic fixture set used in CI. Historical job postings come from the `mischeiwiller/german-job-postings` Parquet archive on Hugging Face, which holds 70,584 German-language listings from 2015 to 2026 sourced from Bundesagentur für Arbeit records under Hugging Face's open research terms. Our job-ads collector maps `nuts_code` and `region` fields to ISO 3166-1 alpha-2 country codes inside our 32-country scope, constructs text descriptions from pre-annotated ESCO occupation and skill tags (European Commission, 2022), validates every record against `raw.jobs`, and replays the archive in global event-time order into S1 and S2. Two limitations apply: the free-text `description_derived` column is null in all 70,584 rows, so historical Demand depends on structured ESCO tags rather than raw prose, and geographic coverage concentrates in DACH (`DE`: 70,111, `AT`: 355, `CH`: 2, while 116 rows without valid region metadata are skipped). Live Adzuna and Bundesagentur für Arbeit polling is wired in the collector behind API credentials rather than run during offline replay.
+Demand comes from the `mischeiwiller/german-job-postings` archive on Hugging Face: 70,584 German-language listings from 2015 to 2026, taken from Bundesagentur für Arbeit records and published as Parquet under Hugging Face's open research terms. Our job-ads collector maps the `nuts_code` and `region` fields to ISO 3166-1 alpha-2 country codes within our 32 countries. It builds a text description from the ESCO occupation and skill tags already attached to each listing (European Commission, 2022), checks every record against the `raw.jobs` schema and replays the whole archive into S1 and S2 in event-time order. The archive has two limits. Its free-text column, `description_derived`, is empty in all 70,584 rows, so historical Demand rests on the ESCO tags rather than on the wording of the ads. Coverage is also almost entirely German-speaking: 70,111 rows for `DE`, 355 for `AT` and 2 for `CH`, while 116 rows without a usable region are skipped. The collector can also poll the live Adzuna and Bundesagentur für Arbeit APIs, but this needs API credentials and is not part of the offline replay.
 
-Practitioner Supply is estimated from the 2025 Stack Overflow Developer Survey (Stack Overflow, 2025), released as CSV microdata under the Open Database License (ODbL). The profile collector keeps European respondents, strips direct identifiers, maps reported developer or security roles and technology stacks onto `raw.profiles`, and replays records with year-scoped event IDs through S2 and S5 to maintain rolling 365-day Supply counts for the monthly Skills Gap job. Because survey participation is self-selected among developers, software-engineering security roles are better represented than operational functions such as Tier-1 SOC analysts or GRC auditors, and European sample counts cluster heavily in `DE`, `GB`, and `FR`.
+Supply comes from the 2025 Stack Overflow Developer Survey (Stack Overflow, 2025), published as CSV microdata under the Open Database License (ODbL). The profile collector keeps European respondents, removes direct identifiers and maps each respondent's developer or security role and technology stack onto `raw.profiles`. Each record gets an event ID scoped to the survey year and is replayed through S2 and S5, which keep the rolling 365-day Supply counts that the monthly Skills Gap job uses. The survey reaches only developers who chose to answer it. Security roles close to software engineering are therefore better represented than operational ones, such as Tier-1 SOC analysts or GRC auditors, and most European answers come from `DE`, `GB` and `FR`.
 
-For offline contract and replay checks without external downloads, `shared/testdata/` provides two repository-licensed JSONL files (`jobs_sample.jsonl` and `profiles_sample.jsonl`, 200 records each) generated with fixed seeds. These fixtures verify schema validation and event-time ordering rather than real labour-market frequencies.
+For tests that must run without downloads, `shared/testdata/` holds two synthetic JSONL files under the repository's licence, `jobs_sample.jsonl` and `profiles_sample.jsonl`, with 200 fixed-seed records each. They check schema validation and event-time ordering, not real labour-market frequencies.
 
 <!-- M1 END -->
 
@@ -126,14 +125,14 @@ For offline contract and replay checks without external downloads, `shared/testd
      their limits, shortened from docs/M5-related-work.md. -->
 
 CYBERHEAD is a crowd-sourced catalogue of cybersecurity higher-education
-programmes, so its coverage depends on submitted records and is not a
-complete census. We use it to identify learning opportunities, but review
-programme descriptions before mapping them to roles. ISC2 workforce studies
-provide global and regional estimates (ISC2, 2024), while country-level
-figures are available only in specific editions; we retain each figure's
-year and geography rather than deriving country values from regional totals.
-The reported workforce gap is an estimated supply-demand shortfall, not a
-count of current job openings.
+programmes. It lists only the programmes someone has submitted, so it is not
+a complete census. We use it to find learning opportunities, and we read each
+programme's description before mapping it to a role. The ISC2 workforce
+studies give global and regional estimates (ISC2, 2024); country figures
+appear only in some editions. We keep each figure with its year and
+geography, and never derive country values from regional totals. ISC2's
+workforce gap is an estimated shortfall between supply and demand, not a
+count of open jobs.
 
 <!-- M5 END -->
 
@@ -167,8 +166,8 @@ job agent can also poll live job APIs, but they need API keys, so all results
 in this report come from the historical replay.
 
 Every Skill, Certification and Role is an entry in one closed Skill Taxonomy
-based on the European Cybersecurity Skills Framework (ECSF) (ENISA, 2022);
-other mentions are counted as Unmapped Skills. Demand and Supply use the same
+based on the ECSF (ENISA, 2022); other mentions are counted as Unmapped
+Skills. Demand and Supply use the same
 keys, so they can be compared.
 
 ### Ingestion and stream processing
@@ -229,13 +228,14 @@ for fixed memory.
 <!-- M5 START: 2–3 sentences on S9 (Lossy Counting) and S10 (HyperLogLog),
      in the same style as the S3 and S4 paragraphs above. -->
 
-**S9 Emerging skills** uses Lossy Counting to retain approximate frequent
-counts of Unmapped Skill mentions per Country and day; it reports 30-day
-candidates with error bounds for human taxonomy review, not automatic
-additions. **S10 Hiring companies** merges daily HyperLogLog sketches
-(Cormode, 2017) per Country over 30 days to estimate distinct hiring organizations without
-retaining company-level membership. Both use bounded-memory summaries, so
-their outputs are estimates rather than exact counts.
+**S9 Emerging skills** uses Lossy Counting to keep approximate counts of the
+frequent Unmapped Skill mentions per Country and day. It reports 30-day
+candidates with their error bounds for people to review; nothing is added to
+the taxonomy automatically. **S10 Hiring companies** merges daily HyperLogLog
+sketches (Cormode, 2017) per Country over 30 days to estimate how many
+distinct organisations are hiring, without storing which companies they are.
+Both keep bounded-memory summaries, so their outputs are estimates, not exact
+counts.
 
 <!-- M5 END -->
 
@@ -257,12 +257,12 @@ FastAPI service is the only reader of Cassandra for the web application, and
 pushes alerts from Kafka to the browser over a WebSocket.
 
 Every component is packaged as a Docker image, and development runs on Docker
-Compose. The Kubernetes manifests deploy Kafka and
-Cassandra as three-node StatefulSets with replication factor 3, a Flink
-cluster with one JobManager and two TaskManagers, the sink, the API, the web
-application behind an Ingress, the threat agent, the platform agent as a
-one-off Job, and the batch jobs as CronJobs. The other agents, the AI model
-server and the stage jobs on the Flink cluster are still to be added to them. Prometheus and Grafana show
+Compose. The Kubernetes manifests deploy Kafka and Cassandra as three-node
+StatefulSets with replication factor 3, a Flink cluster with one JobManager
+and two TaskManagers, the sink, the API, the web application behind an
+Ingress, the threat agent, the platform agent as a one-off Job, and the batch
+jobs as CronJobs. The other agents, the AI model server and the stage jobs on
+the Flink cluster are not in the manifests yet. Prometheus and Grafana show
 pipeline health, including late and invalid records and the AI model's daily
 spend.
 
@@ -279,9 +279,9 @@ spend.
 We combined automated tests with a deterministic experiment harness. Offline
 tests use fake records to check JSON contracts, event-time boundaries, late
 data, replay suppression, checkpoint restoration, configuration errors and
-failure handling without Kafka or Cassandra. Marked integration tests cover
-PyFlink and Cassandra separately. The experiment harness imports the production
-S5, S6 and forecasting implementations rather than reimplementing them. It uses
+failure handling without Kafka or Cassandra. Separately marked integration
+tests cover PyFlink and Cassandra. The experiment harness imports the
+production code for S5, S6 and forecasting instead of reimplementing it. It uses
 seed `20261122`, records its Python and library versions, rounds metrics to four
 decimal places and reproduces the checked-in result file in a Linux Docker
 image. Stream and forecast experiments use separate environments because River
@@ -292,20 +292,22 @@ For S5, we compared every DGIM exponential-histogram estimate (Datar et al.,
 2002) with an exact inclusive 365-day rolling sum. Each of the stationary,
 seasonal and bursty Supply scenarios contains 100 fixed-seed trials of 730
 daily counts. We recorded relative and absolute error, bucket count and the
-number of active profiles represented per bucket, while checking bucket size,
-order and compression invariants after every observation.
+number of active profiles each bucket represents, and checked the bucket
+size, order and compression invariants after every observation.
 
-For S6, 100 trials of 365 observations used the production River ADWIN
-implementation (Montiel et al., 2021), `delta=0.002` and `clock=1`. Stationary
+For S6, we ran 100 trials of 365 observations through the River ADWIN
+implementation that production uses (Montiel et al., 2021), with
+`delta=0.002` and `clock=1`. Stationary
 Demand had mean 20; upward and downward scenarios changed between means 20 and
 40 on day 180. Nonnegative Gaussian noise had standard deviation 3. We measured
 false alerts, correctly directed detections, misses and detection delay.
 
 Forecast evaluation used synthetic data because ACE has no versioned
 multi-year Demand series. Four 84-month series modelled stable seasonality,
-trend plus seasonality, an abrupt level change and intermittent Demand. At
-origins 48, 60 and 72, seasonal-naive, SARIMA, LightGBM (Ke et al., 2017) and
-the production selection policy forecast the next 12 months. We measured MAE,
+trend plus seasonality, an abrupt level change and intermittent Demand. From
+origins 48, 60 and 72, four methods forecast the next 12 months: seasonal
+naive, SARIMA, LightGBM (Ke et al., 2017) and the selection policy used in
+production. We measured MAE,
 MAPE excluding zero actuals, nominal 95% interval coverage and interval width.
 
 ### Results
@@ -324,35 +326,36 @@ MAPE excluding zero actuals, nominal 95% interval coverage and interval width.
 seasonal naive.*
 
 DGIM's mean error stayed near 2.6%, and its 95th percentile stayed below the
-configured 5% target in every workload. The 8.33% maximum occurred for small
-early counts, where permitted upward integer rounding is large relative to the
-exact value; every absolute error still met the implemented bound. At most 103
-buckets represented a rolling population, with up to 79.66 active profiles per
-bucket.
+configured 5% target in every workload. The 8.33% maximum came from small
+early counts, where the allowed upward integer rounding is large compared
+with the exact value; every absolute error still met the implemented bound. A
+rolling population never needed more than 103 buckets, with up to 79.66
+active profiles per bucket.
 
 ADWIN produced no stationary or pre-change false alerts and detected every
 injected shift in the expected direction. This supports the configuration for
 clear sustained changes, but it does not establish a zero false-positive rate
-on real Demand. No forecast model dominated all scenarios. The production
-policy performed best for stable seasonality, SARIMA was best for trend, and
-LightGBM was best after the level change and for intermittent Demand. Its
-three-month holdout can therefore select a weaker model for the following 12
-months. Coverage ranged from 52.78% to 97.22%; LightGBM's recursively forecast
+on real Demand. No forecast model won every scenario. The production policy
+was best for stable seasonality, SARIMA for trend, and LightGBM after the
+level change and for intermittent Demand. Because the policy chooses on a
+three-month holdout, it can pick a model that does worse over the following
+12 months. Coverage ranged from 52.78% to 97.22%; LightGBM's recursively forecast
 quantiles are not formally calibrated prediction intervals.
 
-The final report-branch run produced 326 non-Flink shared and streaming passes,
-three skipped Cassandra tests, 20 deselected Flink tests and one expected
-failure. Forecast tests produced 44 passes and two environment skips: live
-Cassandra and host-native LightGBM/OpenMP. LightGBM ran in the canonical Linux
-image; all seven experiment-harness tests passed and the result file matched
-exactly.
+In the final run on the report branch, 326 shared and streaming tests outside
+Flink passed, three Cassandra tests were skipped, 20 Flink tests were
+deselected and one failed as expected. The forecast tests gave 44 passes and
+two skips caused by the environment: live Cassandra and host-native
+LightGBM/OpenMP. LightGBM ran in the canonical Linux image, where all seven
+experiment-harness tests passed and the result file matched exactly. The
 Docker PyFlink parity tests for S5 and S6 both passed.
 
-These fixed-seed synthetic workloads cover few distributions and abrupt
-changes. They omit gradual drift, real reporting gaps, adversarial bursts and
-production-scale latency or memory measurements. With only three forecast
-origins per scenario, the results measure reproducible implementation behaviour
-and bounded state, not real-world European labour-market generalisation.
+These fixed-seed synthetic workloads cover only a few distributions and abrupt
+changes. They leave out gradual drift, real reporting gaps, adversarial bursts
+and latency or memory at production scale. With only three forecast origins
+per scenario, the results show reproducible implementation behaviour and
+bounded state, not how well ACE generalises to the real European labour
+market.
 
 <!-- M3 END -->
 
@@ -360,7 +363,7 @@ How the other stages are tested (one line each):
 
 <!-- M1 START: one line on how S1 and S2 are tested. -->
 
-- S1 is tested on synthetic duplicate and near-duplicate job ads across 30-day country windows to check exact Jaccard similarity and MinHash-LSH filtering (Lee et al., 2022), and S2 is tested with deterministic taxonomy fixtures, Unicode word-boundary cases, and recorded structured LLM responses for skill and ECSF role extraction (Zhang et al., 2022).
+- S1 is tested on synthetic duplicate and near-duplicate job ads in 30-day country windows, checking exact Jaccard similarity and MinHash-LSH filtering (Lee et al., 2022). S2 is tested with deterministic taxonomy fixtures, Unicode word-boundary cases and recorded structured LLM responses for skill and ECSF role extraction (Zhang et al., 2022).
 
 <!-- M1 END -->
 
@@ -386,7 +389,7 @@ How the other stages are tested (one line each):
 
 <!-- M5 START: one line on how S9 and S10 are tested. -->
 
-- S9 and S10 are tested with deterministic fixtures for frequency/cardinality accuracy, approximation bounds, 30-day expiry, country isolation and replay.
+- S9 and S10 are tested with deterministic fixtures that check the accuracy of frequencies and distinct counts, the approximation bounds, 30-day expiry, country isolation and replay.
 
 <!-- M5 END -->
 
