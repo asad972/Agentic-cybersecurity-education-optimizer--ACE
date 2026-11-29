@@ -98,13 +98,13 @@ architecture (Section 3), and our tests and experiments (Section 4).
 <!-- M5 START: 3–4 sentences on similar platforms (CyberSeek, ENISA ECSF),
      shortened from docs/M5-related-work.md. -->
 
-CyberSeek provides US cybersecurity labour-market estimates, offering a
-reference for our dashboard rather than European country values (Hogan et
-al., 2024). In Europe, the European Cybersecurity Skills Framework
-(ECSF) describes 12 professional role profiles and provides a shared
-vocabulary for connecting education to work (ENISA, 2022). We still need to
-review programme-to-role mappings against programme evidence; a framework
-profile alone does not establish what a course teaches.
+CyberSeek combines US cybersecurity workforce metrics with career pathways
+and skills-development information, making it a product reference rather
+than a source of European country values. ENISA's European Cybersecurity
+Skills Framework (ECSF) defines 12 cybersecurity role profiles with tasks,
+skills, knowledge and competences (ENISA, 2022). We use the ECSF to connect
+education programmes to cybersecurity roles, while reviewing each mapping
+against evidence from the programme itself.
 
 <!-- M5 END -->
 
@@ -125,14 +125,15 @@ For offline contract and replay checks without external downloads, `shared/testd
 <!-- M5 START: 3–4 sentences on CYBERHEAD and the ISC2 workforce studies and
      their limits, shortened from docs/M5-related-work.md. -->
 
-ENISA's CYBERHEAD is a crowd-sourced catalogue of cybersecurity higher
-education programmes, so its coverage depends on submitted records rather
-than representing a complete census (ENISA, 2023). We use it to identify
-learning opportunities, while reviewing programme descriptions and role
-mappings. ISC2 workforce studies provide complementary estimates: we use
-country figures from 2023 and global and regional figures from 2024 (ISC2,
-2023, 2024). We retain each figure's year and geography and do not infer
-country values from regional totals or treat workforce gaps as job openings.
+CYBERHEAD is a crowd-sourced catalogue of cybersecurity higher-education
+programmes, so its coverage depends on submitted records and is not a
+complete census. We use it to identify learning opportunities, but review
+programme descriptions before mapping them to roles. ISC2 workforce studies
+provide global and regional estimates (ISC2, 2024), while country-level
+figures are available only in specific editions; we retain each figure's
+year and geography rather than deriving country values from regional totals.
+The reported workforce gap is an estimated supply-demand shortfall, not a
+count of current job openings.
 
 <!-- M5 END -->
 
@@ -225,13 +226,13 @@ for fixed memory.
 <!-- M5 START: 2–3 sentences on S9 (Lossy Counting) and S10 (HyperLogLog),
      in the same style as the S3 and S4 paragraphs above. -->
 
-**S9 Emerging skills** uses Lossy Counting (Manku & Motwani, 2002) to
-summarize unmapped skill mentions per Country and day, combining estimates
-and error bounds over 30 days; the results are candidates for human review,
-not automatic taxonomy additions. **S10 Hiring companies** merges daily
-HyperLogLog sketches (Flajolet et al., 2007) per Country to estimate distinct
-hiring organizations over 30 days without retaining company-level membership.
-Both outputs are approximate, not exact counts.
+**S9 Emerging skills** uses Lossy Counting to retain approximate frequent
+counts of Unmapped Skill mentions per Country and day; it reports 30-day
+candidates with error bounds for human taxonomy review, not automatic
+additions. **S10 Hiring companies** merges daily HyperLogLog sketches per
+Country over 30 days to estimate distinct hiring organizations without
+retaining company-level membership. Both use bounded-memory summaries, so
+their outputs are estimates rather than exact counts.
 
 <!-- M5 END -->
 
@@ -382,8 +383,7 @@ How the other stages are tested (one line each):
 
 <!-- M5 START: one line on how S9 and S10 are tested. -->
 
-- S9 and S10 are tested against known counts, approximation bounds and
-  30-day window expiry, including country separation and replay.
+- S9 and S10 are tested with deterministic fixtures for frequency/cardinality accuracy, approximation bounds, 30-day expiry, country isolation and replay.
 
 <!-- M5 END -->
 
