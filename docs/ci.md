@@ -22,7 +22,7 @@ A new push to a pull request cancels the run that is still going for the older c
 | M3 experiments | Builds `experiments/m3/Dockerfile`, runs the stream experiment tests in its stream environment and the forecast and harness tests in its forecast environment, then `--check experiments/m3/results.json` recomputes every experiment and fails if a result differs | Docker |
 | API | Installs `api/` and runs `api/tests` | Python 3.12, as in `api/Dockerfile` |
 | Dashboard tests and build | `pnpm install --frozen-lockfile`, `pnpm test` (Vitest unit tests) and `pnpm build` (type check and production build) | Node 22, pnpm from `package.json` |
-| Docker images and Compose files | Checks `docker-compose.yml`, `api/compose.yml` and `dashboard/compose.yml`, then builds the API, dashboard, sink, monitoring exporter, three M5 agent, threat agent, job ads agent, profiles agent, orchestrator, forecast, gap, S3, S4, S7 and S8 images (built only, never pushed) | Docker |
+| Docker images and Compose files | Checks `docker-compose.yml`, `api/compose.yml` and `dashboard/compose.yml`, then builds the API, dashboard, sink, monitoring exporter, three M5 agent, threat agent, job ads agent, profiles agent, orchestrator, forecast, gap, and S3 through S8 images (built only, never pushed) | Docker |
 | Setup script (bash) | `bash -n` and ShellCheck on `setup.sh` | Ubuntu |
 | Setup script (Windows PowerShell 5.1) | Parses `setup.ps1` and checks it is ASCII-only, since PowerShell 5.1 misreads other characters | Windows PowerShell 5.1 |
 
@@ -35,7 +35,7 @@ All jobs must pass before a pull request is merged. The Flink job is the slowest
 ### What is not checked yet
 
 - The setup scripts come with their own pull request. While `setup.sh` or `setup.ps1` is not on the branch, its job skips its check and still shows a green tick, with a notice such as "setup.sh is not on this branch" in the job's summary. A green tick on those two jobs only means "passed or not there yet". Every other job always runs.
-- Only the images that have a Dockerfile and a `docker build` step are built: the API, the dashboard, the sink, the monitoring exporter, the three M5 agents, the threat agent, the job ads agent, the profiles agent, the orchestrator, the forecast and gap jobs, and S3, S4, S7 and S8 in the `docker` job, plus the M3 experiments image in its own job. Apart from the M3 image, which runs its tests and the results check, the images are built but never started, so CI does not check that a container runs. A new Dockerfile (another agent or stage) needs its own `docker build` step.
+- Only the images that have a Dockerfile and a `docker build` step are built: the API, the dashboard, the sink, the monitoring exporter, the three M5 agents, the threat agent, the job ads agent, the profiles agent, the orchestrator, the forecast and gap jobs, and S3 through S8 in the `docker` job, plus the M3 experiments image in its own job. Apart from the M3 image, which runs its tests and the results check, the images are built but never started, so CI does not check that a container runs. A new Dockerfile (another agent or stage) needs its own `docker build` step.
 - No job runs against a real Kafka or Cassandra. Tests that need a live Cassandra (such as `shared/python/tests/test_llm_cassandra.py`) are skipped.
 
 ### Making the checks required
@@ -169,6 +169,8 @@ docker build -f batch/forecast/Dockerfile .
 docker build -f batch/gap/Dockerfile .
 docker build --target runtime -f streaming/s3_top10/Dockerfile .
 docker build --target runtime -f streaming/s4_demand_frequency/Dockerfile .
+docker build --target runtime -f streaming/s5_supply_frequency/Dockerfile .
+docker build --target runtime -f streaming/s6_drift/Dockerfile .
 docker build --target runtime -f streaming/s7_threat_frequency/Dockerfile .
 docker build --target runtime -f streaming/s8_threat_bursts/Dockerfile .
 ```
