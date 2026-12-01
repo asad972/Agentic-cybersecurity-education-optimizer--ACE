@@ -1,4 +1,4 @@
-"""CLI entrypoint for the ACE Job Ads replay agent."""
+"""CLI entrypoint for the ACE Job Ads agent: dataset replay, or live ads with --live."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from job_ads.agent import (
     KafkaJsonProducer,
     open_cassandra_store,
 )
+from job_ads.live import ADZUNA_COUNTRIES, AdzunaClient, LiveJobAdsAgent, kafka_task_poller
 
 
 def _default_dataset_path() -> Path:
@@ -91,7 +92,82 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Validate and replay into an in-memory producer without Kafka or Cassandra.",
     )
+    live = parser.add_argument_group("live mode (Adzuna API, needs ADZUNA_APP_ID and ADZUNA_APP_KEY)")
+    live.add_argument(
+        "--live",
+        action="store_true",
+        help="Fetch live ads from Adzuna instead of replaying a file.",
+    )
+    live.add_argument(
+        "--countries",
+        default=os.environ.get("JOB_ADS_LIVE_COUNTRIES", ",".join(ADZUNA_COUNTRIES)),
+        help="Comma-separated countries to fetch (default: all ten Adzuna countries).",
+    )
+    live.add_argument(
+        "--max-pages",
+        type=int,
+        default=int(os.environ.get("JOB_ADS_LIVE_MAX_PAGES", "2")),
+        help="Pages of 50 ads per country and cycle (default: 2).",
+    )
+    live.add_argument(
+        "--first-days",
+        type=int,
+        default=int(os.environ.get("JOB_ADS_LIVE_FIRST_DAYS", "30")),
+        help="How many days back the first cycle fetches (default: 30).",
+    )
+    live.add_argument(
+        "--first-pages",
+        type=int,
+        default=int(os.environ.get("JOB_ADS_LIVE_FIRST_PAGES", "5")),
+        help="Pages per country in the first cycle, spread over --first-days (default: 5).",
+    )
+    live.add_argument(
+        "--interval-seconds",
+        type=float,
+        default=float(os.environ.get("JOB_ADS_LIVE_INTERVAL_SECONDS", "21600")),
+        help="Seconds between cycles (default: 21600 = 6 hours).",
+    )
+    live.add_argument(
+        "--once",
+        action="store_true",
+        help="Run one live cycle and exit.",
+    )
     return parser
+
+
+def run_live(args: argparse.Namespace) -> int:
+    client = AdzunaClient.from_env()
+    if client is None:
+        logging.error("Live mode needs ADZUNA_APP_ID and ADZUNA_APP_KEY; nothing fetched")
+        return 2
+    countries = [c.strip().upper() for c in args.countries.split(",") if c.strip()]
+    unknown = sorted(set(countries) - set(ADZUNA_COUNTRIES))
+    if unknown:
+        logging.error("Adzuna does not cover %s; choose from %s", unknown, ",".join(ADZUNA_COUNTRIES))
+        return 2
+    agent = LiveJobAdsAgent(
+        client=client,
+        countries=countries,
+        max_pages=args.max_pages,
+        first_max_pages=args.first_pages,
+        first_max_days_old=args.first_days,
+    )
+    producer = DryRunProducer() if args.dry_run else KafkaJsonProducer(args.bootstrap_servers)
+    try:
+        if args.dry_run or args.once:
+            published = agent.run_cycle(producer)
+            if args.dry_run:
+                print(f"Dry-run complete: {published} live raw.jobs message(s)")
+            return 0
+        agent.run_loop(
+            producer,
+            interval_seconds=args.interval_seconds,
+            poll_tasks=kafka_task_poller(args.bootstrap_servers),
+        )
+        return 0
+    finally:
+        if isinstance(producer, KafkaJsonProducer):
+            producer.close()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -100,6 +176,8 @@ def main(argv: list[str] | None = None) -> int:
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
     args = build_parser().parse_args(argv)
+    if args.live:
+        return run_live(args)
     input_paths = [Path(p) for p in args.input] if args.input else [_default_dataset_path()]
 
     cluster = None

@@ -9,6 +9,27 @@ Replays cybersecurity job advertisement datasets onto Kafka (`raw.jobs`) in glob
 - **Synthesized ESCO descriptions & provenance tagging:** None of the rows in `mischeiwiller/german-job-postings` contain free-text `description_derived` values (`null` across all 70,584 rows), so descriptions are built from `esco_occupation` and `esco_skills` tags and marked via `source` (e.g. `bundesagentur:esco_tags`) so downstream stages and analytics can distinguish them from full-text job descriptions.
 - **Contract validation & skipped-row logging:** Routes every valid message to `raw.jobs` (keyed by `country`), sends malformed/incomplete rows to `errors.invalid`, and logs the total count of skipped rows (outside the European Skills Scope or missing country/region metadata) at the end of each replay.
 
+## Live Job Ads (Adzuna API)
+
+`--live` fetches open cybersecurity ads from the Adzuna API (search `cyber security`, or `JOB_ADS_LIVE_QUERY`) for AT, BE, CH, DE, ES, FR, GB, IT, NL and PL, and publishes them to `raw.jobs`. It needs `ADZUNA_APP_ID` and `ADZUNA_APP_KEY`.
+
+- **First cycle:** the last 30 days (`--first-days`), 5 pages of 50 ads per country (`--first-pages`), in Adzuna's own order so the ads spread over the whole month. Newest-first would return only today's ads.
+- **Later cycles:** every six hours (`--interval-seconds`), the newest ads of the last 2 days, 2 pages per country (`--max-pages`).
+- **Event time:** each ad's `created` date is its `posted_date`. Every cycle publishes its ads oldest first, so the stages' event time only moves forward.
+- **No repeats:** the event ID comes from the Adzuna ad ID, so the same ad always gets the same ID, and ads already published by the running agent are skipped.
+- **Orchestrator tasks:** between cycles it follows `fetch_job_ads` tasks on `tasks.collect` (consumer group `ace-job-agent`) for the requested country and pages.
+- **Quota:** at most 240 calls a day (Adzuna allows 250). The defaults use 50 calls for the first cycle and 20 per later cycle.
+
+One cycle without Kafka:
+
+```powershell
+$env:PYTHONPATH = "shared/python;agents"
+$env:ADZUNA_APP_ID = "..."; $env:ADZUNA_APP_KEY = "..."
+python -m job_ads --live --dry-run --countries DE,PL --first-pages 1
+```
+
+With Docker Compose it runs as the `job-ads-agent` service in the `live` profile (see the root README).
+
 ## Running Locally (Sample Dataset)
 
 ```powershell
