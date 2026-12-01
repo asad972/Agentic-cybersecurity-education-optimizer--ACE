@@ -182,7 +182,9 @@ def write_topics(outputs: Any, bootstrap_servers: str, stage_name: str = "ace") 
     it. The agents, which publish the raw topics, still set the key. Without a key,
     a topic with several partitions would spread one country's records over all
     of them, so the agg.* and alerts.* topics, which S6 and S8 need in order per
-    country, have one partition (deploy/kafka/create-topics.sh).
+    country, have one partition (deploy/kafka/create-topics.sh). So do the topics
+    that feed the windowed stages: their watermark comes after the source, so with
+    several partitions a backlog read unevenly would make whole days late.
 
     stage_name makes the operator uids unique when several stages share one job.
     """

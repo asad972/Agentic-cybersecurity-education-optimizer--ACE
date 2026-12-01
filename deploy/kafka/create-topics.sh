@@ -18,9 +18,18 @@ TOPIC_CONFIG="message.timestamp.type=LogAppendTime"
 # order. S8 and S6 need each country's records in order (S8 drops an hour older than
 # one it has seen). These topics hold one record per country per hour or day, so one
 # partition is plenty. Kafka keeps order inside a partition.
+#
+# The topics on the way into the windowed stages (S3, S4, S5, S7, S9, S10) get one
+# partition for the same reason. A stage reads all partitions of a topic through one
+# reader with one watermark (PyFlink cannot assign event time at the Kafka source),
+# so when it works through a backlog it can read one partition far ahead of another;
+# the watermark jumps ahead and the other partitions' records are dropped as late.
+# The agents publish in event-time order, and every stage runs with parallelism 1,
+# so one partition keeps that order end to end and costs no throughput.
 partitions_for() {
   case "$1" in
     agg.*|alerts.*) echo 1 ;;
+    raw.jobs|raw.profiles|threats.events|jobs.clean|skills.demand|skills.supply) echo 1 ;;
     *) echo "$PARTITIONS" ;;
   esac
 }

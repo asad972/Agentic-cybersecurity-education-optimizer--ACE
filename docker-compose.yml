@@ -182,6 +182,24 @@ services:
     # own, name both: docker compose up -d --build s7-threat-frequency job-stages
     pull_policy: never
     container_name: ace-job-stages
+    # S2 asks an LLM for skills the taxonomy misses (ace.llm), and keeps its cache and
+    # budget in Cassandra. The local model runs in Ollama on the host. Set
+    # ACE_S2_USE_LLM=0 in your shell or .env to match skills with the taxonomy only.
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      CASSANDRA_HOSTS: cassandra
+      CASSANDRA_KEYSPACE: ace
+      ACE_S2_USE_LLM: ${ACE_S2_USE_LLM:-1}
+      LLM_PROVIDER: ${LLM_PROVIDER:-local}
+      LLM_LOCAL_URL: http://host.docker.internal:11434
+      LLM_LOCAL_MODEL: ${LLM_LOCAL_MODEL:-qwen3:4b}
+      LLM_HOSTED_MODEL: ${LLM_HOSTED_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_DAILY_BUDGET_EUR: ${LLM_DAILY_BUDGET_EUR:-2}
+      LLM_HOSTED_INPUT_EUR_PER_MTOK: ${LLM_HOSTED_INPUT_EUR_PER_MTOK:-}
+      LLM_HOSTED_OUTPUT_EUR_PER_MTOK: ${LLM_HOSTED_OUTPUT_EUR_PER_MTOK:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     command:
       - --job
       - job-stages

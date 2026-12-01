@@ -15,7 +15,7 @@ ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
 COPY shared/python /app/shared/python
 # ARM64 needs to compile PyFlink's extensions; remove the compiler afterwards.
 RUN apt-get update && apt-get install -y --no-install-recommends default-jre-headless g++ \
-    && pip install --no-cache-dir -e '/app/shared/python[flink]' && pip check \
+    && pip install --no-cache-dir -e '/app/shared/python[flink,llm]' && pip check \
     && apt-get purge -y --auto-remove g++ && rm -rf /var/lib/apt/lists/*
 # Download and check the Kafka connector JAR now, so a running stage never downloads anything.
 # It is saved readable by its owner only, so open it to the non-root user below.
