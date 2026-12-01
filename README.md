@@ -87,7 +87,33 @@ The dashboard and API ports can be changed: set `ACE_DASHBOARD_PORT` or `ACE_API
 
 The stream stages start with the rest, as three Flink jobs: `s7-threat-frequency` (S7 hourly and daily), `s8-threat-bursts` and `job-stages` (S1–S6, S9 and S10). Each job is one Java process of about 700 MB, so they add about 2 GB to Kafka, Cassandra (1 GB heap), the sink, the API and the dashboard. Make sure Docker may use enough memory for all of it (on Windows with WSL 2, the limit is in `.wslconfig`; on macOS, under Settings > Resources). If a stage container keeps restarting with exit code 137, it ran out of memory. Their checkpoints are on the `stage-checkpoints` volume, so a restarted stage continues where it stopped (see [shared/python/README.md](shared/python/README.md#running-a-stage-on-kafka)).
 
-The dashboard shows numbers only after data has passed through the pipeline. The agents run separately, except the threat agent, which starts with the rest once `COMPOSE_PROFILES=live` is in `.env`; see the README in each folder under `agents/`.
+The dashboard shows numbers only after data has passed through the pipeline.
+
+### Getting data in
+
+With `COMPOSE_PROFILES=live` in `.env`, the start command also starts the live agents:
+
+| Service | What it does | Needs in `.env` |
+| --- | --- | --- |
+| `job-ads-agent` | Live job ads from the Adzuna API for AT, BE, CH, DE, ES, FR, GB, IT, NL, PL. The first cycle fetches the last 30 days, then the newest ads every six hours. | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` |
+| `threat-agent` | Live threat events from AlienVault OTX and AbuseIPDB, every six hours | `OTX_API_KEY`, `ABUSEIPDB_API_KEY` |
+| `orchestrator` | Every six hours reads coverage and publishes collection tasks to `tasks.collect`; the job ads and threat agents follow them | nothing (uses the LLM if Ollama answers, fixed rules otherwise) |
+
+The sources that are not live are loaded once, after the stack is up. Run this without `-d`; it returns when the three loaders are done:
+
+```bash
+docker compose --profile demo up profiles-replay m5-workforce m5-platform
+```
+
+That loads the profile sample (Supply), the ISC2 workforce figures and the platform comparison. Running it again publishes nothing twice.
+
+Things to know:
+
+- A day appears on the dashboards once it is closed: when ads from a later day arrive (plus one hour of grace). So with live ads, today shows up tomorrow.
+- S2 asks the LLM in Ollama for Skills the taxonomy misses (`LLM_LOCAL_MODEL`, default `qwen3:4b`; check with `ollama list`). `ACE_S2_USE_LLM=0` in `.env` skips the LLM: S2 is faster, but nothing reaches Emerging skills (S9), which counts the Skills the taxonomy misses.
+- The CYBERHEAD loader is in its own profile, because ENISA's site currently answers automated requests with HTTP 403: `docker compose --profile education up m5-education`.
+
+The other agents (job-ad history, the real Stack Overflow survey) run separately; see the README in each folder under `agents/`.
 
 ### After changing code
 
