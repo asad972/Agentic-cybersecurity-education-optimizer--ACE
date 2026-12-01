@@ -126,7 +126,7 @@ The threat agent reads `OTX_API_KEY` and `ABUSEIPDB_API_KEY`; the other keys are
 kubectl -n ace delete job kafka-init cassandra-init
 ```
 
-The `agg.*` and `alerts.*` topics have one partition, so stages read each country's records in order. On a cluster created before that, `kafka-init` keeps the old 3 partitions (Kafka cannot remove partitions) and its log ends with a WARNING listing those topics and the commands to delete them. After deleting them, delete the Job and apply again, as above, to recreate them with one partition. Their records are lost.
+The `agg.*` and `alerts.*` topics have one partition, so stages read each country's records in order. So do the topics that feed the windowed stages (`raw.jobs`, `raw.profiles`, `threats.events`, `jobs.clean`, `skills.demand`, `skills.supply`): with several partitions, a stage working through a backlog can read one partition far ahead of the others and drop their records as late. On a cluster created before that, `kafka-init` keeps the old 3 partitions (Kafka cannot remove partitions) and its log ends with a WARNING listing those topics and the commands to delete them. After deleting them, delete the Job and apply again, as above, to recreate them with one partition. Their records are lost.
 
 ## Agents
 

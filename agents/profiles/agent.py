@@ -95,6 +95,9 @@ def _infer_survey_date(path: Path, fallback: str | None) -> str:
 def _csv_to_temp_jsonl(csv_path: Path, tmp_dir: Path, survey_date: str | None) -> Path:
     """Convert a Stack Overflow survey CSV file into a temporary JSONL file."""
     out_path = tmp_dir / f"{csv_path.stem}.jsonl"
+    # Free-text survey answers can exceed the csv module's default 131,072-character
+    # field limit (the 2025 survey does). 2**31 - 1 is the largest limit every platform accepts.
+    csv.field_size_limit(2**31 - 1)
     with (
         csv_path.open("r", encoding="utf-8-sig", newline="") as src,
         out_path.open("w", encoding="utf-8", newline="\n") as dst,
