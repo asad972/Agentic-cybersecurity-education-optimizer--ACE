@@ -146,6 +146,116 @@ services:
       - threat-state:/state
     restart: on-failure
 
+  # Live job ads from the Adzuna API (M1, #127). Needs ADZUNA_APP_ID and ADZUNA_APP_KEY.
+  # The first cycle fetches the last 30 days, then the newest ads every six hours; in
+  # between it follows the orchestrator's fetch_job_ads tasks on tasks.collect.
+  job-ads-agent:
+    build:
+      context: .
+      dockerfile: agents/job_ads/Dockerfile
+    container_name: ace-job-ads-agent
+    profiles: [live]
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    command: ["--live"]
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      ADZUNA_APP_ID: ${ADZUNA_APP_ID:-}
+      ADZUNA_APP_KEY: ${ADZUNA_APP_KEY:-}
+    restart: on-failure
+
+  # Planning orchestrator (M1, #13). Every six hours it reads coverage from Kafka and
+  # publishes at most five collection tasks to tasks.collect. It asks the LLM first and
+  # uses fixed rules when the LLM is unavailable.
+  orchestrator:
+    build:
+      context: .
+      dockerfile: agents/orchestrator/Dockerfile
+    container_name: ace-orchestrator
+    profiles: [live]
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      cassandra-init:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      CASSANDRA_HOSTS: cassandra
+      CASSANDRA_KEYSPACE: ace
+      LLM_PROVIDER: ${LLM_PROVIDER:-local}
+      LLM_LOCAL_URL: http://host.docker.internal:11434
+      LLM_LOCAL_MODEL: ${LLM_LOCAL_MODEL:-qwen3:4b}
+      LLM_HOSTED_MODEL: ${LLM_HOSTED_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_DAILY_BUDGET_EUR: ${LLM_DAILY_BUDGET_EUR:-2}
+      LLM_HOSTED_INPUT_EUR_PER_MTOK: ${LLM_HOSTED_INPUT_EUR_PER_MTOK:-}
+      LLM_HOSTED_OUTPUT_EUR_PER_MTOK: ${LLM_HOSTED_OUTPUT_EUR_PER_MTOK:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: on-failure
+
+  # One-off loaders for the sources that are not live (profile "demo"): the profile
+  # sample, the ISC2 workforce figures and the platform comparison. Each runs once and
+  # exits, so start them after the stack, without --wait (which counts an exited
+  # service as failed): docker compose --profile demo up profiles-replay m5-workforce m5-platform
+  # The profile replay keeps its position in Cassandra, so running it again publishes
+  # nothing twice. The CYBERHEAD loader (m5-education) is in its own profile
+  # "education", because ENISA's site currently answers automated requests with 403.
+  profiles-replay:
+    build:
+      context: .
+      dockerfile: agents/profiles/Dockerfile
+    container_name: ace-profiles-replay
+    profiles: [demo]
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      cassandra-init:
+        condition: service_completed_successfully
+    command: ["--input", "/opt/ace/testdata/profiles_sample.jsonl", "--seconds-per-day", "0"]
+    restart: "no"
+
+  m5-workforce:
+    build:
+      context: .
+      dockerfile: agents/m5/workforce_agent/Dockerfile
+    container_name: ace-m5-workforce
+    profiles: [demo]
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    restart: "no"
+
+  m5-platform:
+    build:
+      context: .
+      dockerfile: agents/m5/platform_agent/Dockerfile
+    container_name: ace-m5-platform
+    profiles: [demo]
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    restart: "no"
+
+  m5-education:
+    build:
+      context: .
+      dockerfile: agents/m5/education_agent/Dockerfile
+    container_name: ace-m5-education
+    profiles: [education]
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    command: ["--enisa"]
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    restart: "no"
+
   # Stream stages, each a Flink job on Kafka from the shared image in streaming/Dockerfile.
   # The consumer group is the stage name, so a restarted stage continues where it stopped.
   # S7's hourly and daily branches run in one job, so an invalid threat event is
